@@ -1,0 +1,1351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A gamified daily planner with XP, levels, streaks, badges and a focus timer.">
+<style>
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<title>Salangai Day Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a Kanjeevaram-silk quest log. Temple-border band under a slim header,
+   timeline of the day on the left, "now" + rewards rail on the right; stacks on phones. */
+:root {
+  --bg: #F4F2F8;
+  --surface: #FFFFFF;
+  --surface-2: #EEEAF5;
+  --ink: #1E1530;
+  --muted: #625A78;
+  --line: #E1DBEB;
+  --accent: #C2185B;        /* rani pink */
+  --accent-ink: #FFFFFF;
+  --peacock: #0B7480;       /* peacock teal */
+  --gold: #9A6B00;          /* zari gold, text-safe on light */
+  --gold-fill: #D9A521;
+  --leaf: #2F7D4F;
+  --lilac: #6A4FB8;
+  --fit: #2F5BD3;
+  --warn: #A84B05;
+  --warn-bg: #FCEEDD;
+  --done-bg: #F2F9F4;
+  --shadow: 0 1px 2px rgba(30, 21, 48, .06), 0 6px 20px rgba(30, 21, 48, .06);
+
+  --c-dance: var(--accent);
+  --c-work: var(--peacock);
+  --c-niyara: var(--gold);
+  --c-home: var(--leaf);
+  --c-self: var(--lilac);
+  --c-fit: var(--fit);
+
+  --f-display: "Rozha One", "Iowan Old Style", Georgia, serif;
+  --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #130E1D; --surface: #1D162B; --surface-2: #261D38; --ink: #F2EDF9; --muted: #A89FBE;
+    --line: #342A4A; --accent: #F2589C; --accent-ink: #1A0F1F; --peacock: #3CC3C9; --gold: #E8B64C;
+    --gold-fill: #E8B64C; --leaf: #6CCB8E; --lilac: #B49DFF; --fit: #8AA8FF; --warn: #F5A04A; --warn-bg: #33220F;
+    --done-bg: #17231D; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #130E1D; --surface: #1D162B; --surface-2: #261D38; --ink: #F2EDF9; --muted: #A89FBE;
+  --line: #342A4A; --accent: #F2589C; --accent-ink: #1A0F1F; --peacock: #3CC3C9; --gold: #E8B64C;
+  --gold-fill: #E8B64C; --leaf: #6CCB8E; --lilac: #B49DFF; --fit: #8AA8FF; --warn: #F5A04A; --warn-bg: #33220F;
+  --done-bg: #17231D; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--surface);
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+}
+
+/* ---------- Header ---------- */
+.topbar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  background: var(--surface);
+}
+.topbar-inner {
+  max-width: 1160px; margin: 0 auto;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; min-width: 0; }
+.brand h1 { font-family: var(--f-display); font-weight: 400; font-size: 26px; line-height: 1; color: var(--accent); }
+.brand .date { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.level {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+.lv-badge {
+  display: grid; place-items: center; width: 38px; height: 38px; flex: none;
+  border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+  font-family: var(--f-display); font-size: 18px; line-height: 1;
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--gold-fill);
+}
+.lv-text { display: grid; gap: 3px; min-width: 150px; }
+.lv-title { font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+.lv-title span { color: var(--muted); font-weight: 500; font-family: var(--f-mono); font-size: 11.5px; }
+.bar { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--gold-fill); border-radius: inherit; transition: width .5s ease; }
+.chip-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 99px;
+  padding: 6px 11px; font-size: 13px; font-weight: 600;
+}
+.chip-btn:hover { border-color: var(--muted); }
+.streak { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+.streak svg { width: 22px; height: 22px; }
+.sync { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+/* Temple border (the saree's korvai edge) */
+.temple {
+  height: 12px;
+  background:
+    linear-gradient(135deg, var(--gold-fill) 25%, transparent 25.5%) 0 0 / 16px 12px repeat-x,
+    linear-gradient(225deg, var(--gold-fill) 25%, transparent 25.5%) 0 0 / 16px 12px repeat-x,
+    var(--accent);
+  border-bottom: 3px solid var(--peacock);
+}
+
+/* ---------- Page ---------- */
+.wrap {
+  max-width: 1160px; margin: 0 auto;
+  padding-block: 22px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Anklet summary */
+.anklet {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: center;
+  margin-bottom: 22px;
+}
+.anklet-head { display: grid; gap: 2px; min-width: 0; }
+.anklet-head h2 { font-family: var(--f-display); font-weight: 400; font-size: clamp(24px, 4vw, 34px); line-height: 1.1; }
+.anklet-head p { margin: 0; color: var(--muted); }
+.today-stats { display: flex; gap: 22px; }
+.stat { display: grid; justify-items: end; }
+.stat b { font-family: var(--f-display); font-weight: 400; font-size: 30px; line-height: 1; }
+.stat span { font-size: 12px; color: var(--muted); }
+.bells {
+  grid-column: 1 / -1; position: relative;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 0 4px; margin-top: 6px; min-height: 40px;
+}
+.bells::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 4px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 10px, var(--gold-fill) 10px 14px);
+  opacity: .9;
+}
+.bell {
+  position: relative; display: grid; justify-items: center; gap: 0; background: none; border: 0; padding: 0;
+  width: 26px;
+}
+.bell svg { width: 22px; height: 30px; display: block; }
+.bell .b-body { fill: var(--surface-2); stroke: var(--muted); stroke-width: 1.4; transition: fill .3s; }
+.bell .b-slit { stroke: var(--muted); stroke-width: 1.4; }
+.bell.on .b-body { fill: var(--gold-fill); stroke: var(--gold); }
+.bell.on .b-slit { stroke: var(--gold); }
+.bell.ring svg { animation: ring .7s ease; transform-origin: 50% 0; }
+@keyframes ring { 0%{transform:rotate(0)} 20%{transform:rotate(18deg)} 45%{transform:rotate(-14deg)} 70%{transform:rotate(8deg)} 100%{transform:rotate(0)} }
+
+/* Grid */
+.grid {
+  display: grid; gap: 20px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-areas: "timeline now" "timeline side";
+  align-items: start;
+}
+.timeline-col { grid-area: timeline; min-width: 0; }
+.now-col { grid-area: now; min-width: 0; }
+.side-col { grid-area: side; min-width: 0; display: grid; gap: 20px; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "now" "timeline" "side"; }
+  .today-stats { gap: 16px; }
+}
+@media (max-width: 520px) {
+  .anklet { grid-template-columns: 1fr; }
+  .today-stats { justify-content: flex-start; }
+  .stat { justify-items: start; }
+  .bell { width: 20px; }
+  .bell svg { width: 17px; height: 24px; }
+  .lv-text { min-width: 120px; }
+  .brand .date { display: none; }
+}
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 18px;
+}
+.panel h2 { font-size: 15px; font-weight: 700; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+
+/* Timeline */
+.tl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.tl-head h2 { font-size: 15px; font-weight: 700; }
+.tl-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
+  padding: 7px 12px; font-size: 13px; font-weight: 600;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--warn); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.timeline { display: grid; gap: 10px; }
+.quest {
+  display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  overflow: hidden; position: relative;
+}
+.quest::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--qc);
+}
+.quest.cat-dance { --qc: var(--c-dance); }
+.quest.cat-work { --qc: var(--c-work); }
+.quest.cat-niyara { --qc: var(--c-niyara); }
+.quest.cat-home { --qc: var(--c-home); }
+.quest.cat-self { --qc: var(--c-self); }
+.quest.cat-fit { --qc: var(--c-fit); }
+.quest.is-now { border-color: var(--qc); box-shadow: var(--shadow); }
+.quest.is-done { background: var(--done-bg); }
+.q-time {
+  padding: 14px 6px 14px 14px; display: grid; align-content: start; gap: 2px;
+  font-family: var(--f-mono); font-variant-numeric: tabular-nums;
+}
+.q-time b { font-size: 13.5px; font-weight: 600; }
+.q-time span { font-size: 11.5px; color: var(--muted); }
+.q-body { padding: 12px 14px 12px 4px; min-width: 0; }
+.q-head { display: flex; gap: 10px; align-items: flex-start; }
+.q-toggle {
+  flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 2px 0;
+  display: grid; gap: 2px;
+}
+.q-cat { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--qc); }
+.q-title { font-size: 17px; font-weight: 700; line-height: 1.25; display: flex; align-items: center; gap: 8px; }
+.q-title .side-tag {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px;
+}
+.q-meta { font-size: 12.5px; color: var(--muted); }
+.q-meta .xp { color: var(--gold); font-weight: 700; }
+.chev { width: 18px; height: 18px; color: var(--muted); transition: transform .2s; flex: none; margin-top: 6px; }
+.quest.open .chev { transform: rotate(180deg); }
+.pill {
+  flex: none; font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 3px 9px; white-space: nowrap;
+  border: 1px solid transparent; margin-top: 2px;
+}
+.pill.now { background: var(--qc); color: var(--surface); }
+.pill.done { color: var(--leaf); border-color: currentColor; }
+.pill.late { color: var(--warn); background: var(--warn-bg); }
+.pill.up { color: var(--muted); border-color: var(--line); }
+.q-progress { height: 4px; border-radius: 4px; background: var(--surface-2); margin: 10px 0 0; overflow: hidden; }
+.q-progress i { display: block; height: 100%; background: var(--qc); width: 0; transition: width .35s ease; }
+.q-detail { display: none; margin-top: 10px; }
+.quest.open .q-detail { display: block; }
+.q-note { font-size: 13px; color: var(--muted); margin: 0 0 8px; max-width: 62ch; }
+.subs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sub label {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start;
+  padding: 7px 8px; border-radius: 9px; cursor: pointer;
+}
+.sub label:hover { background: var(--surface-2); }
+.sub input {
+  appearance: none; -webkit-appearance: none; margin: 1px 0 0; width: 20px; height: 20px;
+  border: 2px solid var(--muted); border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: var(--surface); transition: background .15s, border-color .15s;
+}
+.sub input:checked { background: var(--qc); border-color: var(--qc); }
+.sub input:checked::after {
+  content: ""; width: 9px; height: 5px; border-left: 2px solid var(--surface); border-bottom: 2px solid var(--surface);
+  transform: translateY(-1px) rotate(-45deg);
+}
+.sub .t { font-size: 14px; min-width: 0; }
+.sub .t small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+.sub input:checked + .t { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.sub .m { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); padding-top: 2px; white-space: nowrap; }
+.q-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.gap-row {
+  display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px;
+  padding: 0 0 0 18px; font-family: var(--f-mono);
+}
+.gap-row::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
+.edit-btn { display: none; }
+.editing .edit-btn { display: inline-flex; }
+
+/* Now card */
+.now {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  overflow: hidden; box-shadow: var(--shadow);
+}
+.now-top { padding: 18px 18px 14px; border-bottom: 1px solid var(--line); position: relative; }
+.now-top .eyebrow { color: var(--qc, var(--accent)); }
+.now-title { font-family: var(--f-display); font-weight: 400; font-size: 26px; line-height: 1.15; margin: 4px 0 6px; }
+.now-left { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.now-left b { color: var(--ink); font-family: var(--f-mono); }
+.now .bar > i { background: var(--qc, var(--accent)); }
+.next-step {
+  margin-top: 14px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center;
+  background: var(--surface-2); border-radius: 10px; padding: 10px 12px;
+}
+.next-step .lbl { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.next-step .txt { font-size: 14px; font-weight: 600; }
+.up-next { font-size: 13px; color: var(--muted); margin-top: 12px; }
+.up-next b { color: var(--ink); }
+
+/* Focus timer */
+.timer { padding: 16px 18px 18px; display: grid; gap: 12px; }
+.timer-row { display: flex; align-items: center; gap: 14px; }
+.dial { position: relative; width: 84px; height: 84px; flex: none; }
+.dial svg { width: 84px; height: 84px; transform: rotate(-90deg); }
+.dial .track { stroke: var(--surface-2); }
+.dial .arc { stroke: var(--accent); transition: stroke-dashoffset .25s linear; }
+.dial .read { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--f-mono); font-size: 17px; font-weight: 600; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset {
+  border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; font-size: 12.5px; background: var(--surface);
+}
+.preset[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.timer-ctl { display: flex; gap: 8px; }
+.timer-help { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+/* Water */
+.glasses { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.glass { background: none; border: 0; padding: 0; display: grid; place-items: center; }
+.glass svg { width: 100%; max-width: 30px; height: auto; display: block; }
+.glass .g-out { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.glass .g-in { fill: var(--peacock); opacity: 0; transition: opacity .2s; }
+.glass.full .g-in { opacity: .85; }
+.glass.full .g-out { stroke: var(--peacock); }
+
+/* Week */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 8px; align-items: end; }
+.wday { display: grid; gap: 6px; justify-items: center; }
+.wbar { width: 100%; max-width: 30px; height: 72px; background: var(--surface-2); border-radius: 7px; position: relative; overflow: hidden; }
+.wbar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--peacock); border-radius: 7px 7px 0 0; }
+.wbar.perfect i { background: var(--gold-fill); }
+.wday span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.wday.today span { color: var(--accent); }
+.wday.today .wbar { outline: 2px solid var(--accent); outline-offset: 2px; }
+.week-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 12px; flex-wrap: wrap; }
+.week-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+/* Badges */
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.badge { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 8px 2px; }
+.medal {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-2); color: var(--muted); border: 2px dashed var(--line);
+  font-family: var(--f-display); font-size: 18px;
+}
+.badge.got .medal {
+  background: var(--gold-fill); color: #2A1B00; border: 2px solid var(--gold);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--gold-fill);
+}
+.badge b { font-size: 12.5px; line-height: 1.2; }
+.badge span { font-size: 11px; color: var(--muted); line-height: 1.3; }
+.badge .prog { font-family: var(--f-mono); font-size: 11px; color: var(--gold); font-weight: 600; }
+
+.foot-note { font-size: 12.5px; color: var(--muted); margin-top: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.confirm { display: inline-flex; gap: 8px; align-items: center; }
+
+/* Toasts */
+.toasts {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: grid; gap: 8px; justify-items: center; pointer-events: none; width: min(92vw, 420px);
+}
+.toast {
+  background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 16px;
+  font-weight: 600; font-size: 14px; box-shadow: var(--shadow);
+  animation: toastIn .25s ease both;
+}
+.toast .xp { color: var(--gold-fill); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#petals { position: fixed; inset: 0; pointer-events: none; z-index: 40; width: 100%; height: 100%; }
+
+/* Edit dialog */
+dialog {
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink);
+  padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px);
+}
+dialog::backdrop { background: rgba(15, 8, 25, .55); }
+.dlg { padding: 20px; display: grid; gap: 14px; }
+.dlg h2 { font-family: var(--f-display); font-weight: 400; font-size: 24px; }
+.field { display: grid; gap: 5px; }
+.field label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.field input, .field select, .field textarea {
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--bg); width: 100%;
+}
+.field textarea { min-height: 170px; resize: vertical; line-height: 1.45; font-size: 14px; }
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+@media (max-width: 480px) { .row3 { grid-template-columns: 1fr 1fr; } }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.dlg-actions .spacer { flex: 1; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>Salangai</h1>
+      <span class="date" id="dateLabel"></span>
+    </div>
+    <div class="level" title="Your level grows with every XP you earn">
+      <div class="lv-badge" id="lvNum">1</div>
+      <div class="lv-text">
+        <div class="lv-title"><b id="lvName">Shishya</b><span id="lvXp">0 / 400 XP</span></div>
+        <div class="bar"><i id="lvBar"></i></div>
+      </div>
+    </div>
+    <div class="streak" title="Days in a row with at least 80% of your main quests done">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3c1.8 2.4 3 4.1 3 5.8A3 3 0 0 1 12 12a3 3 0 0 1-3-3.2C9 7.1 10.2 5.4 12 3z" fill="var(--accent)"/>
+        <path d="M3 13h18c-.6 3.6-4.3 6-9 6s-8.4-2.4-9-6z" fill="var(--gold-fill)"/>
+        <path d="M8 19.5h8" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span id="streakNum">0</span><span class="sync" style="font-weight:500">day streak</span>
+    </div>
+    <button class="chip-btn" id="soundBtn" aria-pressed="true" title="Bell sounds on or off">Bells on</button>
+    <span class="sync" id="syncLabel">Saved on this device</span>
+  </div>
+  <div class="temple" aria-hidden="true"></div>
+</header>
+
+<main class="wrap">
+  <section class="anklet" aria-label="Today's progress">
+    <div class="anklet-head">
+      <span class="eyebrow">Today's anklet</span>
+      <h2 id="ankletTitle">Every finished quest rings a bell</h2>
+      <p id="ankletSub"></p>
+    </div>
+    <div class="today-stats">
+      <div class="stat"><b class="mono" id="todayXp">0</b><span>XP today</span></div>
+      <div class="stat"><b class="mono" id="todayPct">0%</b><span>of the day</span></div>
+    </div>
+    <div class="bells" id="bells"></div>
+  </section>
+
+  <div class="grid">
+    <section class="timeline-col" id="timelineCol" aria-label="Day schedule">
+      <div class="tl-head">
+        <h2>Today's quests</h2>
+        <div class="tl-tools">
+          <button class="btn ghost" id="expandBtn">Expand all</button>
+          <button class="btn" id="editBtn" aria-pressed="false">Edit schedule</button>
+          <button class="btn primary" id="addBtn" hidden>Add quest</button>
+        </div>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div class="foot-note" id="footNote"></div>
+    </section>
+
+    <aside class="now-col">
+      <div class="now" id="nowCard"></div>
+    </aside>
+
+    <aside class="side-col">
+      <section class="panel" aria-label="Water">
+        <div class="panel-head"><h2>Water</h2><span class="mono" style="font-size:12.5px;color:var(--muted)" id="waterLbl">0 / 8 glasses</span></div>
+        <div class="glasses" id="glasses"></div>
+        <p class="hint" style="margin-top:10px">+2 XP a glass, +10 when you reach 8. Have extra after Bharatanatyam and your workout.</p>
+      </section>
+
+      <section class="panel" aria-label="This week">
+        <div class="panel-head"><h2>This week</h2><span class="mono" style="font-size:12.5px;color:var(--muted)" id="weekXp"></span></div>
+        <div class="week" id="week"></div>
+        <div class="week-legend"><span><i style="background:var(--peacock)"></i>Share of quests done</span><span><i style="background:var(--gold-fill)"></i>Perfect day</span></div>
+      </section>
+
+      <section class="panel" aria-label="Badges">
+        <div class="panel-head"><h2>Badges</h2><span class="mono" style="font-size:12.5px;color:var(--muted)" id="badgeCount"></span></div>
+        <div class="badges" id="badges"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<dialog id="editDlg">
+  <form class="dlg" id="editForm" method="dialog">
+    <h2 id="dlgTitle">Edit quest</h2>
+    <div class="field"><label for="fTitle">Name</label><input id="fTitle" required maxlength="60"></div>
+    <div class="row3">
+      <div class="field"><label for="fStart">Starts</label><input id="fStart" type="time" required></div>
+      <div class="field"><label for="fDur">Minutes</label><input id="fDur" type="number" min="5" max="600" step="5" required></div>
+      <div class="field"><label for="fKind">Type</label>
+        <select id="fKind"><option value="main">Main quest</option><option value="side">Side quest</option></select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="fCat">Category</label>
+        <select id="fCat">
+          <option value="dance">Dance</option><option value="fit">Workout</option><option value="work">Office</option><option value="niyara">Niyara</option>
+          <option value="home">Family &amp; home</option><option value="self">Self-care</option>
+        </select>
+      </div>
+      <div class="field"><label for="fNote">Short note (optional)</label><input id="fNote" maxlength="140"></div>
+    </div>
+    <div class="field">
+      <label for="fSubs">Steps, one per line</label>
+      <textarea id="fSubs"></textarea>
+      <p class="hint">Add minutes in square brackets, and a detail after " | ". Example: <span class="mono">Araimandi hold [5] | 3 × 1 min, heels together</span></p>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="dlgDelete">Delete quest</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="dlgCancel">Cancel</button>
+      <button type="submit" class="btn primary" id="dlgSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<canvas id="petals" aria-hidden="true"></canvas>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ================= Default day ================= */
+const S = (id, t, m, d) => ({ id, t, m: m || 0, d: d || "" });
+const DEFAULT_TEMPLATE = [
+  { id: "rise", title: "Rise & hydrate", start: "07:00", dur: 10, kind: "side", cat: "self",
+    note: "A full 8 hours after lights out. A quick, calm start so your body is ready for practice.",
+    subs: [
+      S("r1", "Wake up at 7:00, no snooze", 1),
+      S("r2", "Glass of warm water", 3, "Add a squeeze of lemon if you like"),
+      S("r3", "Open the windows and take 5 slow breaths", 3),
+      S("r4", "Change into practice clothes, tie your hair", 3),
+    ] },
+  { id: "bharatanatyam", title: "Bharatanatyam practice", start: "07:10", dur: 75, kind: "main", cat: "dance",
+    note: "Tala first, then speed. Practise every adavu in the first, second and third kaalam.",
+    subs: [
+      S("b1", "Namaskaram (Bhumi pranam)", 2, "Touch the earth, set one intention for today's practice"),
+      S("b2", "Warm-up", 8, "Neck and shoulder rolls, wrists, ankles, hip openers, light skipping"),
+      S("b3", "Araimandi hold", 5, "3 × 1 min, knees out over toes, spine tall. Use the 1:00 timer"),
+      S("b4", "Tatta and Natta adavus", 12, "All variations, three speeds, with sollukattu out loud"),
+      S("b5", "Visharu, Tatta-metta and Kuditta metta adavus", 10, "Keep the araimandi low on every jump"),
+      S("b6", "Mandi, Sarikkal and Tirmanam adavus", 8, "Finish each set with a clean tirmanam"),
+      S("b7", "Hastas with viniyoga", 7, "28 asamyuta and 24 samyuta hastas, recite the shlokas"),
+      S("b8", "Drishti, shiro and griva bhedas", 5, "8 eye, 9 head and 4 neck movements, slowly in front of a mirror"),
+      S("b9", "Current piece", 15, "Section by section, then one full run with expression"),
+      S("b10", "Cool-down and closing namaskaram", 3, "Calves, hamstrings, hip flexors"),
+    ] },
+  { id: "relax", title: "Relax & refuel", start: "08:25", dur: 35, kind: "main", cat: "self",
+    note: "A short but real rest after practice. No work messages yet.",
+    subs: [
+      S("x1", "Water or electrolytes to rehydrate", 2),
+      S("x2", "Gentle stretch for legs and lower back", 5, "Butterfly, child's pose, legs up the wall"),
+      S("x3", "Breakfast with tea or coffee, sitting down, phone away", 15),
+      S("x5", "Journal 3 lines", 3, "Grateful for · Main focus today · One thing to let go"),
+      S("x6", "Freshen up and get dressed for work", 10),
+    ] },
+  { id: "office-am", title: "Office work · morning", start: "09:00", dur: 240, kind: "main", cat: "work",
+    note: "Protect the deep-work block. Batch messages instead of reacting to each one.",
+    subs: [
+      S("o1", "Triage calendar, Slack and email", 15, "Reply, schedule or archive. No rabbit holes"),
+      S("o2", "Write today's top 3 outcomes", 5),
+      S("o3", "Stand-up or team sync", 15),
+      S("o4", "Deep work block 1", 90, "Notifications off, one task, door closed"),
+      S("o5", "Stretch and refill water", 5, "Once an hour, stand up and walk"),
+      S("o6", "Reply to messages in one batch", 20),
+      S("o7", "20-20-20 eye breaks", 0, "Every 20 min, look 20 ft away for 20 seconds"),
+    ] },
+  { id: "lunch", title: "Lunch break", start: "13:00", dur: 45, kind: "side", cat: "self",
+    subs: [
+      S("l1", "Step away from the screen", 1),
+      S("l2", "Eat a proper meal, slowly", 25),
+      S("l3", "10-minute walk or some sunlight", 10),
+    ] },
+  { id: "office-pm", title: "Office work · afternoon", start: "13:45", dur: 255, kind: "main", cat: "work",
+    note: "Meetings and collaboration first, then a second focused block, then a clean shutdown.",
+    subs: [
+      S("p1", "Meetings and collaboration", 60),
+      S("p2", "Deep work block 2", 75, "Pick up where block 1 ended"),
+      S("p3", "Reviews, docs and follow-ups", 45),
+      S("p4", "Afternoon reset", 10, "Water, snack, stretch your hips and shoulders"),
+      S("p5", "Update the task board and notes", 15),
+      S("p6", "Plan tomorrow's top 3", 10),
+      S("p7", "Shutdown ritual", 10, "Close tabs, clear desk, say 'done for today' and log off"),
+    ] },
+  { id: "workout", title: "Workout", start: "18:00", dur: 45, kind: "main", cat: "fit",
+    note: "Strength that supports your dance: steady knees in araimandi, strong ankles for jumps, a solid core for balance. On a heavy dance day, swap in a 30-minute brisk walk and mobility.",
+    subs: [
+      S("w1", "Change, fill your water bottle", 2),
+      S("w2", "Warm-up", 5, "Jumping jacks, arm circles, leg swings, hip circles"),
+      S("w3", "Lower body", 12, "Squats, reverse lunges, glute bridges: 3 × 12 each"),
+      S("w4", "Core", 8, "Plank 3 × 45 s, dead bugs 3 × 10, side plank 30 s each side"),
+      S("w5", "Upper body", 10, "Push-ups, band or dumbbell rows, shoulder press: 3 × 10 each"),
+      S("w6", "Calves and ankles", 4, "Calf raises 3 × 15, single-leg balance 30 s each side"),
+      S("w7", "Cool-down stretch", 4, "Hip flexors, quads, hamstrings, calves"),
+    ] },
+  { id: "niyara", title: "Niyara work", start: "19:00", dur: 75, kind: "main", cat: "niyara",
+    note: "Your own work gets your best evening energy. One needle-moving task beats ten small ones.",
+    subs: [
+      S("n1", "Review the Niyara board and yesterday's notes", 5),
+      S("n2", "Pick one task that moves Niyara forward", 5),
+      S("n3", "Focused sprint", 45, "Phone face down, one task only"),
+      S("n4", "Messages, follow-ups and small fixes", 10),
+      S("n5", "Log progress and write the next step", 10, "So tomorrow starts in seconds, not minutes"),
+    ] },
+  { id: "family", title: "Time with family", start: "20:15", dur: 60, kind: "main", cat: "home",
+    note: "Fully present. This is the quest that matters most.",
+    subs: [
+      S("f1", "Phone on silent, in another room", 1),
+      S("f2", "Ask everyone about their day, and really listen", 15),
+      S("f3", "Do one thing together", 30, "A walk, a game, music, cooking or a show"),
+      S("f4", "Call someone you haven't spoken to this week", 10, "Grandparents, cousins, an old friend"),
+      S("f5", "Share one good thing from your day", 4),
+    ] },
+  { id: "dinner", title: "Dinner", start: "21:15", dur: 45, kind: "main", cat: "home",
+    subs: [
+      S("d1", "Help cook or set the table", 10),
+      S("d2", "Eat together, no screens", 25),
+      S("d3", "Clean up the kitchen together", 10),
+      S("d4", "5 minutes in vajrasana or a short stroll", 5, "Helps digestion"),
+    ] },
+  { id: "shower", title: "Shower", start: "22:00", dur: 30, kind: "main", cat: "self",
+    note: "Wash off the workout and the day, and set up tomorrow morning.",
+    subs: [
+      S("s1", "Warm shower", 12),
+      S("s2", "Skincare: cleanse, moisturise", 6),
+      S("s3", "Hair care or oiling, as needed", 5),
+      S("s4", "Comfy clothes on, lay out tomorrow's practice wear", 5),
+      S("s5", "Ice or massage sore calves and feet", 2, "Only if practice was heavy"),
+    ] },
+  { id: "sleep", title: "Wind down & lights out", start: "22:30", dur: 30, kind: "side", cat: "self",
+    subs: [
+      S("z1", "Screens off at 10:30", 1),
+      S("z2", "Water bottle by the bed, alarm set for 7:00", 2),
+      S("z3", "Light reading or soft music", 20),
+      S("z4", "Lights out by 11:00", 1),
+    ] },
+];
+
+const CAT_LABEL = { dance: "Dance", fit: "Workout", work: "Office", niyara: "Niyara", home: "Family & home", self: "Self-care" };
+const XP = { sub: 4, main: 25, side: 10, onTime: 10, water: 2, waterBonus: 10, focus: 5, perfect: 50 };
+const LEVELS = [
+  ["Shishya", "student"], ["Abhyasi", "practitioner"], ["Sadhaki", "dedicated seeker"],
+  ["Arangetram Ready", "ready for the stage"], ["Nartaki", "dancer"], ["Natya Mayuri", "peacock of dance"],
+  ["Natya Ratna", "jewel of dance"], ["Nritya Shiromani", "crown of dance"],
+];
+const PRESETS = [
+  { s: 60, label: "1:00", hint: "Araimandi hold" },
+  { s: 25 * 60, label: "25:00", hint: "Sprint" },
+  { s: 50 * 60, label: "50:00", hint: "Deep focus" },
+  { s: 90 * 60, label: "90:00", hint: "Deep work block" },
+];
+
+/* ================= State ================= */
+const LS_KEY = "salangai.v1";
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const state = {
+  template: clone(DEFAULT_TEMPLATE),
+  custom: false,
+  days: {},
+  sound: true,
+  editing: false,
+  open: new Set(),
+  autoOpened: false,
+  timer: { preset: 1, remaining: PRESETS[1].s * 1000, endAt: 0, running: false },
+};
+const today = () => dateKey(new Date());
+let currentDate = today();
+
+function dateKey(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function parseKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
+function toMin(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
+function fromMin(min) { const p = (n) => String(n).padStart(2, "0"); min = ((min % 1440) + 1440) % 1440; return p(Math.floor(min / 60)) + ":" + p(min % 60); }
+function fmt12(min) {
+  min = ((min % 1440) + 1440) % 1440;
+  let h = Math.floor(min / 60), m = min % 60; const ap = h >= 12 ? "pm" : "am";
+  h = h % 12 || 12; return h + ":" + String(m).padStart(2, "0") + " " + ap;
+}
+function fmtDur(min) { if (min < 60) return min + " min"; const h = Math.floor(min / 60), m = min % 60; return h + " h" + (m ? " " + m + " min" : ""); }
+function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
+function endTs(dateK, q) { const d = parseKey(dateK); d.setMinutes(toMin(q.start) + q.dur); return d.getTime(); }
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sorted = () => state.template.slice().sort((a, b) => toMin(a.start) - toMin(b.start));
+
+function lsLoad() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (raw && typeof raw === "object") {
+      // Only a schedule the person edited themselves overrides the built-in day plan.
+      if (raw.custom === true && Array.isArray(raw.template) && raw.template.length) { state.template = raw.template; state.custom = true; }
+      if (raw.days && typeof raw.days === "object") state.days = raw.days;
+      if (typeof raw.sound === "boolean") state.sound = raw.sound;
+    }
+  } catch (e) { /* storage unavailable: run with defaults */ }
+}
+function lsSave() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ template: state.template, custom: state.custom, days: state.days, sound: state.sound })); } catch (e) {}
+}
+
+function getDay(k) {
+  if (!state.days[k]) state.days[k] = { date: k, subs: {}, doneAt: {}, water: 0, focus: 0, xp: 0, pct: 0, mainPct: 0, quests: [], onTime: [], perfect: false };
+  const d = state.days[k];
+  d.subs = d.subs || {}; d.doneAt = d.doneAt || {}; d.water = d.water || 0; d.focus = d.focus || 0;
+  return d;
+}
+function checkedOf(day, q) { const ids = day.subs[q.id] || []; return q.subs.filter((s) => ids.includes(s.id)).length; }
+function isDone(day, q) { return q.subs.length ? checkedOf(day, q) === q.subs.length : !!day.doneAt[q.id]; }
+
+function summarize(day) {
+  const T = state.template;
+  let xp = 0, done = 0, mainDone = 0, mainTotal = 0; const quests = [], onTime = [];
+  for (const q of T) {
+    xp += checkedOf(day, q) * XP.sub;
+    const main = q.kind === "main"; if (main) mainTotal++;
+    if (isDone(day, q)) {
+      done++; quests.push(q.id); if (main) mainDone++;
+      xp += main ? XP.main : XP.side;
+      const at = day.doneAt[q.id];
+      if (at && at <= endTs(day.date, q)) { xp += XP.onTime; onTime.push(q.id); }
+    }
+  }
+  xp += Math.min(day.water, 8) * XP.water + (day.water >= 8 ? XP.waterBonus : 0);
+  xp += Math.min(day.focus, 10) * XP.focus;
+  const perfect = T.length > 0 && done === T.length;
+  if (perfect) xp += XP.perfect;
+  return { xp, pct: T.length ? done / T.length : 0, mainPct: mainTotal ? mainDone / mainTotal : 0, quests, onTime, perfect, done, total: T.length };
+}
+function questXp(q) { return q.subs.length * XP.sub + (q.kind === "main" ? XP.main : XP.side) + XP.onTime; }
+
+function totalXp() { return Object.values(state.days).reduce((a, d) => a + (d.xp || 0), 0); }
+function levelFor(xp) {
+  let L = 1; while (xpAt(L + 1) <= xp) L++;
+  return { L, from: xpAt(L), to: xpAt(L + 1) };
+}
+function xpAt(L) { return 200 * (L - 1) * L; }
+function levelName(L) { const e = LEVELS[Math.min(L, LEVELS.length) - 1]; return L > LEVELS.length ? [e[0] + " " + (L - LEVELS.length + 1), e[1]] : e; }
+
+function qualifies(d) { return d && (d.mainPct || 0) >= 0.8; }
+function currentStreak() {
+  let n = 0; const d = parseKey(currentDate);
+  if (qualifies(state.days[currentDate])) n++;
+  d.setDate(d.getDate() - 1);
+  while (qualifies(state.days[dateKey(d)])) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function bestStreak() {
+  const keys = Object.keys(state.days).filter((k) => qualifies(state.days[k])).sort();
+  let best = 0, run = 0, prev = null;
+  for (const k of keys) {
+    const t = parseKey(k).getTime();
+    run = prev !== null && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1;
+    best = Math.max(best, run); prev = t;
+  }
+  return best;
+}
+
+/* ================= Badges ================= */
+const daysArr = () => Object.values(state.days);
+const countQuest = (id) => daysArr().filter((d) => (d.quests || []).includes(id)).length;
+const countOnTime = (id) => daysArr().filter((d) => (d.onTime || []).includes(id)).length;
+const BADGES = [
+  { id: "first", g: "1", name: "First Step", desc: "Finish any quest", goal: 1, val: () => daysArr().some((d) => (d.quests || []).length) ? 1 : 0 },
+  { id: "araimandi", g: "7", name: "Araimandi Strong", desc: "7 Bharatanatyam practices", goal: 7, val: () => countQuest("bharatanatyam") },
+  { id: "sadhana", g: "21", name: "21-Day Sadhana", desc: "21 Bharatanatyam practices", goal: 21, val: () => countQuest("bharatanatyam") },
+  { id: "deep", g: "D", name: "Deep Worker", desc: "Both office blocks on time, same day", goal: 1, val: () => daysArr().some((d) => (d.onTime || []).includes("office-am") && (d.onTime || []).includes("office-pm")) ? 1 : 0 },
+  { id: "strong", g: "S", name: "Strong Body", desc: "10 workouts", goal: 10, val: () => countQuest("workout") },
+  { id: "double", g: "2×", name: "Dance & Strength", desc: "Dance and workout on the same day, 5 times", goal: 5, val: () => daysArr().filter((d) => (d.quests || []).includes("bharatanatyam") && (d.quests || []).includes("workout")).length },
+  { id: "niyara", g: "10", name: "Niyara Builder", desc: "10 Niyara sessions", goal: 10, val: () => countQuest("niyara") },
+  { id: "family", g: "F", name: "Family First", desc: "7 evenings with family", goal: 7, val: () => countQuest("family") },
+  { id: "hydra", g: "8", name: "Hydration Hero", desc: "8 glasses in one day", goal: 8, val: () => Math.max(0, ...daysArr().map((d) => d.water || 0)) },
+  { id: "early", g: "6", name: "Early Riser", desc: "Rise on time 5 mornings", goal: 5, val: () => countOnTime("rise") },
+  { id: "zone", g: "Z", name: "In the Zone", desc: "5 focus timers in one day", goal: 5, val: () => Math.max(0, ...daysArr().map((d) => d.focus || 0)) },
+  { id: "lights", g: "L", name: "Lights Out", desc: "Lights out on time 5 nights", goal: 5, val: () => countOnTime("sleep") },
+  { id: "perfect", g: "★", name: "Perfect Day", desc: "Every quest in one day", goal: 1, val: () => daysArr().some((d) => d.perfect) ? 1 : 0 },
+  { id: "streak7", g: "7d", name: "Week of Rhythm", desc: "7-day streak", goal: 7, val: () => bestStreak() },
+];
+const earned = () => new Set(BADGES.filter((b) => b.val() >= b.goal).map((b) => b.id));
+
+/* ================= Sound ================= */
+let ac = null;
+function audio() {
+  if (!state.sound) return null;
+  try {
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); }
+    if (ac.state === "suspended") ac.resume();
+  } catch (e) { return null; }
+  return ac;
+}
+function bell(strength, delay) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + (delay || 0);
+  [2637, 3951, 5274, 7040].forEach((f, i) => {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = "sine"; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.012);
+    const peak = (0.07 * strength) / (i + 1);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18 + 0.35 * strength / (i + 1));
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + 1);
+  });
+}
+const tick = () => bell(0.55, 0);
+const jingle = (n) => { for (let i = 0; i < n; i++) bell(0.9, i * 0.075 + Math.random() * 0.03); };
+
+/* ================= Petals ================= */
+const cv = document.getElementById("petals"), cx = cv.getContext("2d");
+let petals = [], petalRAF = 0;
+const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function burst(x, y, n) {
+  if (reduce()) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const css = getComputedStyle(document.documentElement);
+  const cols = [css.getPropertyValue("--gold-fill"), css.getPropertyValue("--accent"), "#F28C28", "#FFFFFF"].map((s) => s.trim());
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 5;
+    petals.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, r: 3 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: cols[i % cols.length], life: 0 });
+  }
+  if (!petalRAF) petalRAF = requestAnimationFrame(stepPetals);
+}
+function stepPetals() {
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  petals = petals.filter((p) => p.life < 90 && p.y < innerHeight + 20);
+  for (const p of petals) {
+    p.life++; p.vy += 0.18; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.globalAlpha = Math.max(0, 1 - p.life / 90);
+    cx.fillStyle = p.c; cx.beginPath(); cx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2); cx.fill(); cx.restore();
+  }
+  petalRAF = petals.length ? requestAnimationFrame(stepPetals) : 0;
+  if (!petals.length) cx.clearRect(0, 0, innerWidth, innerHeight);
+}
+
+/* ================= Toasts ================= */
+function toast(html) {
+  const el = document.createElement("div"); el.className = "toast"; el.innerHTML = html;
+  const box = document.getElementById("toasts"); box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ================= Sync (account storage when available) ================= */
+const remote = { db: null, base: "", queues: {} };
+function setSync(t) { document.getElementById("syncLabel").textContent = t; }
+function queueWrite(path, getData) {
+  if (!remote.db) return;
+  const q = remote.queues[path] || (remote.queues[path] = { busy: false, dirty: false, t: 0, get: null });
+  q.get = getData; clearTimeout(q.t); q.t = setTimeout(() => flush(path), 600);
+}
+async function flush(path) {
+  const q = remote.queues[path];
+  if (q.busy) { q.dirty = true; return; }
+  q.busy = true;
+  try { await remote.db.doc(remote.base + "/" + path).set(clone(q.get())); setSync("Synced to your account"); }
+  catch (e) { setSync("Sync paused · saved on this device"); }
+  q.busy = false;
+  if (q.dirty) { q.dirty = false; flush(path); }
+}
+async function connect() {
+  if (!window.claude || typeof window.claude.use !== "function") return;
+  setSync("Connecting…");
+  let settled = false;
+  const timer = setTimeout(() => { if (!settled) setSync("Saved on this device"); }, 10000);
+  try {
+    const [user, db] = await Promise.all([window.claude.use("user"), window.claude.use("db")]);
+    const uid = user ? await user.id() : null;
+    if (!db || !uid) { settled = true; clearTimeout(timer); setSync("Saved on this device"); return; }
+    const base = "data/users/" + uid;
+    const [daysSnap, tplSnap] = await Promise.all([
+      db.collection(base + "/days").get(),
+      db.doc(base + "/meta/template").get(),
+    ]);
+    settled = true; clearTimeout(timer);
+    remote.db = db; remote.base = base;
+    const remoteDays = {};
+    daysSnap.docs.forEach((d) => { const v = d.data(); if (v && v.date) remoteDays[v.date] = clone(v); });
+    const localOnly = Object.keys(state.days).filter((k) => !remoteDays[k] && (state.days[k].quests || []).length + (state.days[k].water || 0) + Object.keys(state.days[k].subs || {}).length > 0);
+    state.days = Object.assign({}, state.days, remoteDays);
+    const tpl = tplSnap.exists ? tplSnap.data() : null;
+    if (tpl && tpl.custom === true && Array.isArray(tpl.quests) && tpl.quests.length) { state.template = clone(tpl.quests); state.custom = true; }
+    else if (state.custom) queueWrite("meta/template", () => ({ quests: state.template, custom: state.custom }));
+    localOnly.forEach((k) => queueWrite("days/" + k, () => state.days[k]));
+    lsSave();
+    setSync("Synced to your account");
+    renderAll();
+  } catch (e) {
+    settled = true; clearTimeout(timer); setSync("Saved on this device");
+  }
+}
+
+function persistDay(k) {
+  const day = getDay(k);
+  Object.assign(day, summarize(day));
+  lsSave();
+  queueWrite("days/" + k, () => state.days[k]);
+}
+function persistTemplate(custom) {
+  state.custom = custom !== false;
+  lsSave();
+  queueWrite("meta/template", () => ({ quests: state.template, custom: state.custom }));
+}
+
+/* ================= Actions with rewards ================= */
+function withRewards(fn, origin) {
+  const day = getDay(currentDate);
+  const beforeXp = totalXp(), beforeLv = levelFor(beforeXp).L, beforeB = earned();
+  const beforeDone = new Set(summarize(day).quests), wasPerfect = !!day.perfect;
+  fn(day);
+  persistDay(currentDate);
+  const afterXp = totalXp(), sum = summarize(day);
+  const newly = sum.quests.filter((id) => !beforeDone.has(id));
+  const T = state.template;
+  newly.forEach((id) => {
+    const q = T.find((x) => x.id === id);
+    const bonus = (q.kind === "main" ? XP.main : XP.side) + (sum.onTime.includes(id) ? XP.onTime : 0);
+    toast('<span class="xp">+' + bonus + " XP</span> · " + esc(q.title) + " done" + (sum.onTime.includes(id) ? " · on time" : ""));
+    jingle(q.kind === "main" ? 5 : 3);
+    const b = document.querySelector('.bell[data-q="' + id + '"]'); if (b) { b.classList.remove("ring"); void b.offsetWidth; b.classList.add("ring"); }
+    const r = origin && origin.getBoundingClientRect ? origin.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    burst(r.left + r.width / 2, r.top + r.height / 2, q.kind === "main" ? 46 : 26);
+  });
+  if (sum.perfect && !wasPerfect) {
+    setTimeout(() => { toast('<span class="xp">+' + XP.perfect + " XP</span> · Perfect day. Every bell is ringing"); jingle(10); burst(innerWidth / 2, innerHeight / 3, 120); }, 450);
+  }
+  const lv = levelFor(afterXp).L;
+  if (lv > beforeLv) setTimeout(() => { toast("Level " + lv + " · " + esc(levelName(lv)[0])); jingle(8); }, 700);
+  const afterB = earned();
+  BADGES.forEach((b) => { if (afterB.has(b.id) && !beforeB.has(b.id)) setTimeout(() => toast("Badge earned · " + esc(b.name)), 1000); });
+  renderAll();
+}
+
+function toggleSub(qid, sid, checked, origin) {
+  const q = state.template.find((x) => x.id === qid); if (!q) return;
+  withRewards((day) => {
+    const ids = new Set(day.subs[qid] || []);
+    if (checked) ids.add(sid); else ids.delete(sid);
+    day.subs[qid] = [...ids];
+    if (isDone(day, q)) { if (!day.doneAt[qid]) day.doneAt[qid] = Date.now(); }
+    else delete day.doneAt[qid];
+  }, origin);
+  if (checked) tick();
+}
+function completeAll(qid, origin) {
+  const q = state.template.find((x) => x.id === qid); if (!q) return;
+  withRewards((day) => {
+    day.subs[qid] = q.subs.map((s) => s.id);
+    if (!day.doneAt[qid]) day.doneAt[qid] = Date.now();
+  }, origin);
+}
+function clearQuest(qid) {
+  withRewards((day) => { day.subs[qid] = []; delete day.doneAt[qid]; });
+}
+function setWater(n, origin) {
+  withRewards((day) => { day.water = Math.max(0, Math.min(8, n)); }, origin);
+  tick();
+  if (getDay(currentDate).water === 8) { toast('<span class="xp">+' + XP.waterBonus + " XP</span> · 8 glasses. Well hydrated"); }
+}
+
+/* ================= Render ================= */
+function statusOf(q, day) {
+  if (isDone(day, q)) return "done";
+  if (currentDate !== today()) return "up";
+  const n = nowMin(), s = toMin(q.start), e = s + q.dur;
+  if (n >= s && n < e) return "now";
+  if (n >= e) return "late";
+  return "up";
+}
+function currentQuest() {
+  const n = nowMin();
+  return sorted().find((q) => n >= toMin(q.start) && n < toMin(q.start) + q.dur) || null;
+}
+function nextQuest() {
+  const n = nowMin();
+  return sorted().find((q) => toMin(q.start) > n) || null;
+}
+
+function renderHeader() {
+  const d = parseKey(currentDate);
+  document.getElementById("dateLabel").textContent = d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const xp = totalXp(), lv = levelFor(xp), [nm, meaning] = levelName(lv.L);
+  document.getElementById("lvNum").textContent = lv.L;
+  const lvName = document.getElementById("lvName"); lvName.textContent = nm; lvName.title = "“" + meaning + "”";
+  document.getElementById("lvXp").textContent = xp.toLocaleString("en-IN") + " / " + lv.to.toLocaleString("en-IN") + " XP";
+  document.getElementById("lvBar").style.width = Math.min(100, ((xp - lv.from) / (lv.to - lv.from)) * 100) + "%";
+  document.getElementById("streakNum").textContent = currentStreak();
+  const sb = document.getElementById("soundBtn");
+  sb.textContent = state.sound ? "Bells on" : "Bells off"; sb.setAttribute("aria-pressed", String(state.sound));
+}
+
+function bellSvg() {
+  return '<svg viewBox="0 0 22 30" aria-hidden="true"><path d="M11 3v5" stroke="var(--gold)" stroke-width="1.6"/>' +
+    '<circle class="b-body" cx="11" cy="17" r="8"/><path class="b-slit" d="M5.5 20h11" fill="none"/>' +
+    '<circle cx="11" cy="23.2" r="1.2" fill="var(--ink)" opacity=".55"/></svg>';
+}
+function renderAnklet() {
+  const day = getDay(currentDate), sum = summarize(day), T = sorted();
+  document.getElementById("bells").innerHTML = T.map((q) => {
+    const on = isDone(day, q);
+    const label = esc(q.title) + (on ? ", done" : ", not done yet");
+    return '<span class="bell' + (on ? " on" : "") + '" data-q="' + esc(q.id) + '" role="img" title="' + label + '" aria-label="' + label + '">' +
+      bellSvg() + "</span>";
+  }).join("");
+  document.getElementById("todayXp").textContent = sum.xp;
+  document.getElementById("todayPct").textContent = Math.round(sum.pct * 100) + "%";
+  const left = sum.total - sum.done;
+  document.getElementById("ankletTitle").textContent =
+    sum.perfect ? "Every bell is ringing. Perfect day." :
+    sum.done === 0 ? "Every finished quest rings a bell" :
+    sum.done + " of " + sum.total + " bells ringing";
+  document.getElementById("ankletSub").textContent =
+    sum.perfect ? "You earned the +" + XP.perfect + " XP perfect-day bonus." :
+    left + (left === 1 ? " quest" : " quests") + " to go. Finish all " + sum.total + " for a +" + XP.perfect + " XP perfect-day bonus.";
+}
+
+const CHEV = '<svg class="chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function renderTimeline() {
+  const day = getDay(currentDate), T = sorted();
+  const cur = currentQuest();
+  if (!state.autoOpened && cur) { state.open.add(cur.id); state.autoOpened = true; }
+  const parts = [];
+  let prevEnd = null;
+  T.forEach((q) => {
+    const s = toMin(q.start), e = s + q.dur;
+    if (prevEnd !== null && s - prevEnd >= 10) parts.push('<div class="gap-row">Free time · ' + fmtDur(s - prevEnd) + "</div>");
+    prevEnd = Math.max(prevEnd || 0, e);
+    const st = statusOf(q, day), n = checkedOf(day, q), total = q.subs.length;
+    const pct = total ? (n / total) * 100 : (isDone(day, q) ? 100 : 0);
+    const open = state.open.has(q.id);
+    let pill = "";
+    if (st === "now") pill = '<span class="pill now">Now · ' + Math.max(1, Math.ceil(e - nowMin())) + " min left</span>";
+    else if (st === "done") pill = '<span class="pill done">Done' + (getDay(currentDate).onTime && day.onTime.includes(q.id) ? " · on time" : "") + "</span>";
+    else if (st === "late") pill = '<span class="pill late">Still open</span>';
+    else pill = '<span class="pill up">' + fmt12(s) + "</span>";
+    const subs = q.subs.map((sb) => {
+      const c = (day.subs[q.id] || []).includes(sb.id);
+      const idAttr = "c-" + esc(q.id) + "-" + esc(sb.id);
+      return '<li class="sub"><label for="' + idAttr + '"><input type="checkbox" id="' + idAttr + '" data-q="' + esc(q.id) + '" data-s="' + esc(sb.id) + '"' + (c ? " checked" : "") + '>' +
+        '<span class="t">' + esc(sb.t) + (sb.d ? "<small>" + esc(sb.d) + "</small>" : "") + "</span>" +
+        '<span class="m">' + (sb.m ? sb.m + "m" : "") + "</span></label></li>";
+    }).join("");
+    const done = isDone(day, q);
+    const actions =
+      (done ? '<button class="btn" data-act="reset" data-q="' + esc(q.id) + '">Uncheck all</button>'
+            : '<button class="btn primary" data-act="all" data-q="' + esc(q.id) + '">' + (total ? "Check all steps" : "Mark done") + "</button>") +
+      '<button class="btn edit-btn" data-act="edit" data-q="' + esc(q.id) + '">Edit</button>';
+    parts.push(
+      '<article class="quest cat-' + esc(q.cat) + (st === "now" ? " is-now" : "") + (done ? " is-done" : "") + (open ? " open" : "") + '" data-q="' + esc(q.id) + '">' +
+        '<div class="q-time"><b>' + fmt12(s).replace(" ", "&nbsp;") + "</b><span>" + fmtDur(q.dur) + "</span></div>" +
+        '<div class="q-body">' +
+          '<div class="q-head">' +
+            '<button class="q-toggle" data-act="toggle" data-q="' + esc(q.id) + '" aria-expanded="' + open + '">' +
+              '<span class="q-cat">' + esc(CAT_LABEL[q.cat] || "Quest") + "</span>" +
+              '<span class="q-title">' + esc(q.title) + (q.kind === "side" ? '<span class="side-tag">Side</span>' : "") + "</span>" +
+              '<span class="q-meta">' + (total ? n + "/" + total + " steps · " : "") + fmt12(s) + "–" + fmt12(e) + ' · <span class="xp">' + questXp(q) + " XP</span></span>" +
+            "</button>" + pill + CHEV +
+          "</div>" +
+          '<div class="q-progress"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="q-detail">' + (q.note ? '<p class="q-note">' + esc(q.note) + "</p>" : "") +
+            (total ? '<ul class="subs">' + subs + "</ul>" : "") +
+            '<div class="q-actions">' + actions + "</div>" +
+          "</div>" +
+        "</div>" +
+      "</article>"
+    );
+  });
+  const tl = document.getElementById("timeline");
+  tl.innerHTML = parts.join("") || '<p class="hint">No quests yet. Choose Add quest to plan your day.</p>';
+  document.getElementById("timelineCol").classList.toggle("editing", state.editing);
+  document.getElementById("addBtn").hidden = !state.editing;
+  document.getElementById("expandBtn").textContent = state.open.size >= T.length ? "Collapse all" : "Expand all";
+  renderFoot();
+}
+
+let confirmMode = "";
+function renderFoot() {
+  const f = document.getElementById("footNote");
+  if (confirmMode === "reset") {
+    f.innerHTML = '<span class="confirm">Uncheck everything for today? <button class="btn danger" data-act="reset-yes">Yes, reset today</button><button class="btn" data-act="cancel">Keep it</button></span>';
+  } else if (confirmMode === "default") {
+    f.innerHTML = '<span class="confirm">Replace your schedule with the original day plan? <button class="btn danger" data-act="default-yes">Yes, restore</button><button class="btn" data-act="cancel">Keep mine</button></span>';
+  } else {
+    f.innerHTML = "XP: " + XP.sub + " per step · +" + XP.main + " main quest · +" + XP.side + " side quest · +" + XP.onTime + " finished before its end time." +
+      ' <button class="btn ghost" data-act="reset-ask">Reset today</button>' +
+      (state.editing ? ' <button class="btn ghost" data-act="default-ask">Restore original schedule</button>' : "");
+  }
+}
+
+function renderNow() {
+  const card = document.getElementById("nowCard"), day = getDay(currentDate);
+  const cur = currentQuest(), nxt = nextQuest();
+  let top = "";
+  if (cur) {
+    const s = toMin(cur.start), e = s + cur.dur, n = nowMin();
+    const left = Math.max(1, Math.ceil(e - n));
+    const nextStep = cur.subs.find((sb) => !(day.subs[cur.id] || []).includes(sb.id));
+    card.style.setProperty("--qc", "var(--c-" + cur.cat + ")");
+    top =
+      '<span class="eyebrow">Now · ' + esc(CAT_LABEL[cur.cat] || "") + "</span>" +
+      '<h2 class="now-title">' + esc(cur.title) + "</h2>" +
+      '<div class="now-left"><span>' + fmt12(s) + " – " + fmt12(e) + "</span><span><b>" + fmtDur(left) + "</b> left</span></div>" +
+      '<div class="bar"><i style="width:' + Math.min(100, ((n - s) / cur.dur) * 100) + '%"></i></div>' +
+      (isDone(day, cur)
+        ? '<div class="next-step"><div><div class="lbl">Quest complete</div><div class="txt">Bell rung. Enjoy the rest of this block.</div></div></div>'
+        : nextStep
+          ? '<div class="next-step"><div><div class="lbl">Next step</div><div class="txt">' + esc(nextStep.t) + "</div></div>" +
+            '<button class="btn primary" data-act="now-check" data-q="' + esc(cur.id) + '" data-s="' + esc(nextStep.id) + '">Done</button></div>'
+          : '<div class="next-step"><div><div class="lbl">Ready?</div><div class="txt">Mark this quest done</div></div><button class="btn primary" data-act="all" data-q="' + esc(cur.id) + '">Done</button></div>') +
+      (nxt ? '<div class="up-next">Up next at ' + fmt12(toMin(nxt.start)) + ": <b>" + esc(nxt.title) + "</b></div>" : "");
+  } else if (nxt) {
+    const mins = Math.ceil(toMin(nxt.start) - nowMin());
+    card.style.setProperty("--qc", "var(--c-" + nxt.cat + ")");
+    top = '<span class="eyebrow">Free time</span><h2 class="now-title">Next: ' + esc(nxt.title) + "</h2>" +
+      '<div class="now-left"><span>Starts at ' + fmt12(toMin(nxt.start)) + "</span><span>in <b>" + fmtDur(mins) + "</b></span></div>" +
+      '<p class="up-next" style="margin:4px 0 0">' + (nowMin() < toMin(sorted()[0].start) ? "Rest well. Your day starts soon." : "A short breather between quests. Stretch, sip water.") + "</p>";
+  } else {
+    card.style.setProperty("--qc", "var(--accent)");
+    const sum = summarize(day);
+    top = '<span class="eyebrow">Day complete</span><h2 class="now-title">' + (sum.perfect ? "A perfect day" : "Rest well") + "</h2>" +
+      '<p class="up-next" style="margin:4px 0 0">' + sum.done + " of " + sum.total + " quests done · " + sum.xp + " XP earned today. Tomorrow starts at " + (sorted()[0] ? fmt12(toMin(sorted()[0].start)) : "6:00 am") + ".</p>";
+  }
+  card.innerHTML = '<div class="now-top">' + top + "</div>" + timerHtml();
+  updateTimer();
+}
+
+function timerHtml() {
+  const t = state.timer;
+  return '<div class="timer"><div class="timer-row">' +
+    '<div class="dial"><svg viewBox="0 0 84 84"><circle class="track" cx="42" cy="42" r="36" fill="none" stroke-width="7"/>' +
+    '<circle class="arc" id="tArc" cx="42" cy="42" r="36" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="0"/></svg>' +
+    '<div class="read" id="tRead">25:00</div></div>' +
+    '<div style="display:grid;gap:8px;min-width:0"><span class="eyebrow">Focus timer · +' + XP.focus + " XP each</span>" +
+    '<div class="presets">' + PRESETS.map((p, i) => '<button class="preset" data-act="preset" data-i="' + i + '" aria-pressed="' + (t.preset === i) + '" title="' + esc(p.hint) + '">' + p.label + "</button>").join("") + "</div>" +
+    '<div class="timer-ctl"><button class="btn primary" data-act="timer-go" id="tGo">' + (t.running ? "Pause" : t.remaining < PRESETS[t.preset].s * 1000 ? "Resume" : "Start") + '</button><button class="btn" data-act="timer-reset">Reset</button></div>' +
+    "</div></div>" +
+    '<p class="timer-help">' + esc(PRESETS[t.preset].hint) + " · " + getDay(currentDate).focus + " finished today</p></div>";
+}
+function remaining() { const t = state.timer; return t.running ? Math.max(0, t.endAt - Date.now()) : t.remaining; }
+function updateTimer() {
+  const r = remaining(), total = PRESETS[state.timer.preset].s * 1000;
+  const sec = Math.ceil(r / 1000), m = Math.floor(sec / 60), s = sec % 60;
+  const read = document.getElementById("tRead"), arc = document.getElementById("tArc");
+  if (read) read.textContent = m + ":" + String(s).padStart(2, "0");
+  if (arc) arc.setAttribute("stroke-dashoffset", String(226.2 * (1 - r / total)));
+}
+let timerInt = 0;
+function startTimer() {
+  const t = state.timer;
+  t.endAt = Date.now() + t.remaining; t.running = true;
+  clearInterval(timerInt);
+  timerInt = setInterval(() => {
+    updateTimer();
+    if (remaining() <= 0) {
+      clearInterval(timerInt); t.running = false; t.remaining = PRESETS[t.preset].s * 1000;
+      withRewards((day) => { day.focus = (day.focus || 0) + 1; });
+      jingle(6);
+      toast('<span class="xp">+' + XP.focus + " XP</span> · " + esc(PRESETS[t.preset].hint) + " finished");
+    }
+  }, 250);
+  renderNow();
+}
+function pauseTimer() { const t = state.timer; t.remaining = remaining(); t.running = false; clearInterval(timerInt); renderNow(); }
+function resetTimer() { const t = state.timer; clearInterval(timerInt); t.running = false; t.remaining = PRESETS[t.preset].s * 1000; renderNow(); }
+
+function renderWater() {
+  const w = getDay(currentDate).water;
+  document.getElementById("waterLbl").textContent = w + " / 8 glasses";
+  document.getElementById("glasses").innerHTML = Array.from({ length: 8 }, (_, i) =>
+    '<button class="glass' + (i < w ? " full" : "") + '" data-act="water" data-i="' + i + '" aria-label="Glass ' + (i + 1) + (i < w ? ", drunk" : "") + '">' +
+    '<svg viewBox="0 0 30 40"><path class="g-in" d="M7.6 16h14.8l-1.6 19H9.2z"/><path class="g-out" d="M5 5h20l-3 31H8z"/></svg></button>'
+  ).join("");
+}
+
+function renderWeek() {
+  const base = parseKey(currentDate); let wxp = 0;
+  const cells = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(base); d.setDate(base.getDate() - i);
+    const k = dateKey(d), day = state.days[k]; wxp += day ? day.xp || 0 : 0;
+    const pct = day ? Math.round((day.pct || 0) * 100) : 0;
+    cells.push('<div class="wday' + (i === 0 ? " today" : "") + '" title="' + d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) + ": " + pct + '% done">' +
+      '<div class="wbar' + (day && day.perfect ? " perfect" : "") + '"><i style="height:' + pct + '%"></i></div>' +
+      "<span>" + d.toLocaleDateString("en-IN", { weekday: "short" }).slice(0, 2) + "</span></div>");
+  }
+  document.getElementById("week").innerHTML = cells.join("");
+  document.getElementById("weekXp").textContent = wxp.toLocaleString("en-IN") + " XP";
+}
+
+function renderBadges() {
+  const got = earned();
+  document.getElementById("badgeCount").textContent = got.size + " / " + BADGES.length;
+  document.getElementById("badges").innerHTML = BADGES.map((b) => {
+    const v = Math.min(b.val(), b.goal), has = got.has(b.id);
+    return '<div class="badge' + (has ? " got" : "") + '" title="' + esc(b.desc) + '"><div class="medal">' + esc(b.g) + "</div>" +
+      "<b>" + esc(b.name) + "</b><span>" + esc(b.desc) + "</span>" +
+      (has ? '<span class="prog">Earned</span>' : b.goal > 1 ? '<span class="prog">' + v + "/" + b.goal + "</span>" : "") + "</div>";
+  }).join("");
+}
+
+function renderAll() {
+  Object.assign(getDay(currentDate), summarize(getDay(currentDate)));
+  renderHeader(); renderAnklet(); renderTimeline(); renderNow(); renderWater(); renderWeek(); renderBadges();
+}
+
+/* ================= Editing ================= */
+const dlg = document.getElementById("editDlg");
+let editingId = null;
+function subsToText(q) {
+  return q.subs.map((s) => s.t + (s.m ? " [" + s.m + "]" : "") + (s.d ? " | " + s.d : "")).join("\n");
+}
+function textToSubs(text, old) {
+  const used = new Set();
+  return text.split("\n").map((l) => l.trim()).filter(Boolean).map((line) => {
+    let [main, ...rest] = line.split("|"); const d = rest.join("|").trim();
+    let m = 0; main = main.replace(/\[(\d{1,3})\]/, (_, n) => { m = Number(n); return ""; }).trim();
+    const match = old.find((s) => s.t === main && !used.has(s.id));
+    const id = match ? match.id : "x" + Math.random().toString(36).slice(2, 8);
+    used.add(id);
+    return { id, t: main.slice(0, 120), m, d: d.slice(0, 160) };
+  }).slice(0, 25);
+}
+function openEdit(id) {
+  editingId = id;
+  const q = id ? state.template.find((x) => x.id === id) : null;
+  const last = sorted().slice(-1)[0];
+  document.getElementById("dlgTitle").textContent = q ? "Edit quest" : "Add a quest";
+  document.getElementById("fTitle").value = q ? q.title : "";
+  document.getElementById("fStart").value = q ? q.start : last ? fromMin(toMin(last.start) + last.dur) : "09:00";
+  document.getElementById("fDur").value = q ? q.dur : 30;
+  document.getElementById("fKind").value = q ? q.kind : "main";
+  document.getElementById("fCat").value = q ? q.cat : "self";
+  document.getElementById("fNote").value = q ? q.note || "" : "";
+  document.getElementById("fSubs").value = q ? subsToText(q) : "";
+  document.getElementById("dlgDelete").hidden = !q;
+  document.getElementById("dlgDelete").textContent = "Delete quest";
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+}
+function closeEdit() { if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); }
+document.getElementById("editForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const title = document.getElementById("fTitle").value.trim(); if (!title) return;
+  const old = editingId ? state.template.find((x) => x.id === editingId) : null;
+  const q = {
+    id: old ? old.id : "q" + Date.now().toString(36),
+    title: title.slice(0, 60),
+    start: document.getElementById("fStart").value || "09:00",
+    dur: Math.max(5, Math.min(600, Number(document.getElementById("fDur").value) || 30)),
+    kind: document.getElementById("fKind").value === "side" ? "side" : "main",
+    cat: CAT_LABEL[document.getElementById("fCat").value] ? document.getElementById("fCat").value : "self",
+    note: document.getElementById("fNote").value.trim().slice(0, 140),
+    subs: textToSubs(document.getElementById("fSubs").value, old ? old.subs : []),
+  };
+  if (old) state.template[state.template.indexOf(old)] = q; else state.template.push(q);
+  persistTemplate(); persistDay(currentDate); closeEdit(); renderAll();
+  toast(old ? "Saved " + esc(q.title) : "Added " + esc(q.title));
+});
+document.getElementById("dlgCancel").addEventListener("click", closeEdit);
+document.getElementById("dlgDelete").addEventListener("click", (e) => {
+  const btn = e.currentTarget;
+  if (btn.textContent !== "Tap again to delete") { btn.textContent = "Tap again to delete"; return; }
+  const q = state.template.find((x) => x.id === editingId); if (!q) return;
+  state.template = state.template.filter((x) => x.id !== editingId);
+  persistTemplate(); persistDay(currentDate); closeEdit(); renderAll();
+  toast("Deleted " + esc(q.title));
+});
+
+/* ================= Events ================= */
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.matches('.sub input[type="checkbox"]')) toggleSub(el.dataset.q, el.dataset.s, el.checked, el);
+});
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act, qid = el.dataset.q;
+  if (act === "toggle") { state.open.has(qid) ? state.open.delete(qid) : state.open.add(qid); renderTimeline(); }
+  else if (act === "all") completeAll(qid, el);
+  else if (act === "reset") clearQuest(qid);
+  else if (act === "edit") openEdit(qid);
+  else if (act === "now-check") toggleSub(qid, el.dataset.s, true, el);
+  else if (act === "water") { const i = Number(el.dataset.i), w = getDay(currentDate).water; setWater(i + 1 === w ? i : i + 1, el); }
+  else if (act === "preset") { if (state.timer.running) return; state.timer.preset = Number(el.dataset.i); resetTimer(); }
+  else if (act === "timer-go") { audio(); state.timer.running ? pauseTimer() : startTimer(); }
+  else if (act === "timer-reset") resetTimer();
+  else if (act === "reset-ask") { confirmMode = "reset"; renderFoot(); }
+  else if (act === "default-ask") { confirmMode = "default"; renderFoot(); }
+  else if (act === "cancel") { confirmMode = ""; renderFoot(); }
+  else if (act === "reset-yes") {
+    confirmMode = "";
+    const day = getDay(currentDate); day.subs = {}; day.doneAt = {}; day.water = 0; day.focus = 0;
+    persistDay(currentDate); renderAll(); toast("Today is reset");
+  } else if (act === "default-yes") {
+    confirmMode = ""; state.template = clone(DEFAULT_TEMPLATE);
+    persistTemplate(false); persistDay(currentDate); renderAll(); toast("Original schedule restored");
+  }
+});
+document.getElementById("expandBtn").addEventListener("click", () => {
+  const T = sorted();
+  if (state.open.size >= T.length) state.open.clear(); else T.forEach((q) => state.open.add(q.id));
+  renderTimeline();
+});
+document.getElementById("editBtn").addEventListener("click", (e) => {
+  state.editing = !state.editing; confirmMode = "";
+  e.currentTarget.setAttribute("aria-pressed", String(state.editing));
+  e.currentTarget.textContent = state.editing ? "Done editing" : "Edit schedule";
+  if (state.editing) sorted().forEach((q) => state.open.add(q.id));
+  renderTimeline();
+});
+document.getElementById("addBtn").addEventListener("click", () => openEdit(null));
+document.getElementById("soundBtn").addEventListener("click", () => {
+  state.sound = !state.sound; lsSave(); renderHeader(); if (state.sound) tick();
+});
+
+/* Clock: refresh statuses each 20 s, roll over at midnight */
+let lastSig = "";
+setInterval(() => {
+  if (today() !== currentDate) { currentDate = today(); state.autoOpened = false; state.open.clear(); renderAll(); return; }
+  const day = getDay(currentDate);
+  const sig = sorted().map((q) => statusOf(q, day)).join("") + Math.floor(nowMin());
+  if (sig !== lastSig) { lastSig = sig; renderTimeline(); renderNow(); }
+}, 20000);
+
+/* Boot */
+lsLoad();
+renderAll();
+connect();
+})();
+</script>
+</body>
+</html>
