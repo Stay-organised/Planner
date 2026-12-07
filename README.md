@@ -13,8 +13,8 @@ A gamified daily planner. Each part of the day is a quest with detailed steps. F
 | 1:00 pm | Lunch break |
 | 1:45 pm | Work, afternoon (mark it Niyara or office) |
 | 5:00 pm | Workout until 6:15 (strength and stamina for dance: legs, core, upper body, ankles, cardio finisher) |
-| 8:15 pm | Time with family |
-| 9:15 pm | Dinner |
+| 6:30 pm | Time with family |
+| 7:30 pm | Dinner |
 | 10:00 pm | Shower |
 | 10:30 pm | Wind down, lights out by 11:00 |
 
@@ -31,6 +31,10 @@ You can change any of this on the page with **Edit schedule**.
 - Water tracker (8 glasses)
 - This-week chart
 - Light and dark mode, works on phones
+
+## Live site
+
+https://stay-organised.github.io/Planner/
 
 ## Put it online with GitHub Pages
 
