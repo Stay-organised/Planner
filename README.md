@@ -9,11 +9,10 @@ A gamified daily planner. Each part of the day is a quest with detailed steps. F
 | 7:00 am | Rise & hydrate |
 | 7:10 am | Bharatanatyam practice (75 min: namaskaram, warm-up, araimandi, adavus, hastas, bhedas, current piece) |
 | 8:25 am | Relax & refuel |
-| 9:00 am | Office work, morning |
+| 10:00 am | Work, morning (mark it Niyara or office) |
 | 1:00 pm | Lunch break |
-| 1:45 pm | Office work, afternoon |
-| 6:00 pm | Workout (strength for dance: legs, core, upper body, ankles) |
-| 7:00 pm | Niyara work |
+| 1:45 pm | Work, afternoon (mark it Niyara or office) |
+| 5:00 pm | Workout until 6:15 (strength and stamina for dance: legs, core, upper body, ankles, cardio finisher) |
 | 8:15 pm | Time with family |
 | 9:15 pm | Dinner |
 | 10:00 pm | Shower |

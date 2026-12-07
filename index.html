@@ -295,6 +295,18 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .sub input:checked + .t { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
 .sub .m { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); padding-top: 2px; white-space: nowrap; }
 .q-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.split {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 10px;
+  font-size: 12.5px; color: var(--muted);
+}
+.split span { margin-right: 4px; }
+.split button {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 99px;
+  padding: 4px 12px; font-size: 13px; font-weight: 600;
+}
+.split button:hover { border-color: var(--muted); }
+.split button[data-v="niyara"][aria-pressed="true"] { background: var(--c-niyara); border-color: var(--c-niyara); color: var(--surface); }
+.split button[data-v="office"][aria-pressed="true"] { background: var(--c-work); border-color: var(--c-work); color: var(--surface); }
 .gap-row {
   display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px;
   padding: 0 0 0 18px; font-family: var(--f-mono);
@@ -515,7 +527,7 @@ dialog::backdrop { background: rgba(15, 8, 25, .55); }
     <div class="row2">
       <div class="field"><label for="fCat">Category</label>
         <select id="fCat">
-          <option value="dance">Dance</option><option value="fit">Workout</option><option value="work">Office</option><option value="niyara">Niyara</option>
+          <option value="dance">Dance</option><option value="fit">Workout</option><option value="work">Work (Niyara or office)</option><option value="niyara">Niyara</option>
           <option value="home">Family &amp; home</option><option value="self">Self-care</option>
         </select>
       </div>
@@ -567,25 +579,26 @@ const DEFAULT_TEMPLATE = [
       S("b9", "Current piece", 15, "Section by section, then one full run with expression"),
       S("b10", "Cool-down and closing namaskaram", 3, "Calves, hamstrings, hip flexors"),
     ] },
-  { id: "relax", title: "Relax & refuel", start: "08:25", dur: 35, kind: "main", cat: "self",
-    note: "A short but real rest after practice. No work messages yet.",
+  { id: "relax", title: "Relax & refuel", start: "08:25", dur: 60, kind: "main", cat: "self",
+    note: "Real rest after practice. No work messages until 10:00.",
     subs: [
       S("x1", "Water or electrolytes to rehydrate", 2),
-      S("x2", "Gentle stretch for legs and lower back", 5, "Butterfly, child's pose, legs up the wall"),
-      S("x3", "Breakfast with tea or coffee, sitting down, phone away", 15),
-      S("x5", "Journal 3 lines", 3, "Grateful for · Main focus today · One thing to let go"),
-      S("x6", "Freshen up and get dressed for work", 10),
+      S("x2", "Gentle stretch for legs and lower back", 8, "Butterfly, child's pose, legs up the wall"),
+      S("x3", "Breakfast, sitting down, phone away", 20),
+      S("x4", "Tea or coffee and 10 minutes of doing nothing", 10, "Balcony, window, music: your choice"),
+      S("x5", "Journal 3 lines", 5, "Grateful for · Main focus today · One thing to let go"),
+      S("x6", "Freshen up and get ready for work", 15),
     ] },
-  { id: "office-am", title: "Office work · morning", start: "09:00", dur: 240, kind: "main", cat: "work",
-    note: "Protect the deep-work block. Batch messages instead of reacting to each one.",
+  { id: "work-am", title: "Work · morning", start: "10:00", dur: 180, kind: "main", cat: "work",
+    note: "Freelance block. Mark it Niyara or office below, depending on what's due today.",
     subs: [
-      S("o1", "Triage calendar, Slack and email", 15, "Reply, schedule or archive. No rabbit holes"),
-      S("o2", "Write today's top 3 outcomes", 5),
-      S("o3", "Stand-up or team sync", 15),
-      S("o4", "Deep work block 1", 90, "Notifications off, one task, door closed"),
-      S("o5", "Stretch and refill water", 5, "Once an hour, stand up and walk"),
-      S("o6", "Reply to messages in one batch", 20),
-      S("o7", "20-20-20 eye breaks", 0, "Every 20 min, look 20 ft away for 20 seconds"),
+      S("wa1", "Triage messages and email", 15, "Reply, schedule or archive. No rabbit holes"),
+      S("wa2", "Write today's top 3 outcomes", 5, "Check deadlines and what clients are waiting on"),
+      S("wa3", "Deep work block 1", 90, "Notifications off, one task. Use the 90:00 timer"),
+      S("wa4", "Stretch and refill water", 5, "Once an hour, stand up and walk"),
+      S("wa5", "Calls and replies in one batch", 30),
+      S("wa6", "Log time and progress", 5, "Hours for clients, progress notes for Niyara"),
+      S("wa7", "20-20-20 eye breaks", 0, "Every 20 min, look 20 ft away for 20 seconds"),
     ] },
   { id: "lunch", title: "Lunch break", start: "13:00", dur: 45, kind: "side", cat: "self",
     subs: [
@@ -593,36 +606,27 @@ const DEFAULT_TEMPLATE = [
       S("l2", "Eat a proper meal, slowly", 25),
       S("l3", "10-minute walk or some sunlight", 10),
     ] },
-  { id: "office-pm", title: "Office work · afternoon", start: "13:45", dur: 255, kind: "main", cat: "work",
-    note: "Meetings and collaboration first, then a second focused block, then a clean shutdown.",
+  { id: "work-pm", title: "Work · afternoon", start: "13:45", dur: 195, kind: "main", cat: "work",
+    note: "Mark it Niyara or office below. Finish by 5:00 so the workout starts on time.",
     subs: [
-      S("p1", "Meetings and collaboration", 60),
-      S("p2", "Deep work block 2", 75, "Pick up where block 1 ended"),
-      S("p3", "Reviews, docs and follow-ups", 45),
-      S("p4", "Afternoon reset", 10, "Water, snack, stretch your hips and shoulders"),
-      S("p5", "Update the task board and notes", 15),
-      S("p6", "Plan tomorrow's top 3", 10),
-      S("p7", "Shutdown ritual", 10, "Close tabs, clear desk, say 'done for today' and log off"),
+      S("wp1", "Deep work block 2", 75, "Pick up where the morning ended"),
+      S("wp2", "Meetings, client calls or collaboration", 40),
+      S("wp3", "Afternoon reset", 10, "Water, snack, stretch hips and shoulders"),
+      S("wp4", "Admin: invoices, follow-ups, small fixes", 30),
+      S("wp5", "Log hours and write the next step", 10, "So tomorrow starts in seconds, not minutes"),
+      S("wp6", "Plan tomorrow's top 3 and shut down", 10, "Close tabs, clear desk, log off by 5:00"),
     ] },
-  { id: "workout", title: "Workout", start: "18:00", dur: 45, kind: "main", cat: "fit",
-    note: "Strength that supports your dance: steady knees in araimandi, strong ankles for jumps, a solid core for balance. On a heavy dance day, swap in a 30-minute brisk walk and mobility.",
+  { id: "workout", title: "Workout", start: "17:00", dur: 75, kind: "main", cat: "fit",
+    note: "Strength and stamina that support your dance: steady knees in araimandi, strong ankles for jumps, a solid core for balance. Run late? Stretch it to 6:30. Heavy dance day? Swap in a 45-minute brisk walk and mobility.",
     subs: [
       S("w1", "Change, fill your water bottle", 2),
-      S("w2", "Warm-up", 5, "Jumping jacks, arm circles, leg swings, hip circles"),
-      S("w3", "Lower body", 12, "Squats, reverse lunges, glute bridges: 3 × 12 each"),
-      S("w4", "Core", 8, "Plank 3 × 45 s, dead bugs 3 × 10, side plank 30 s each side"),
-      S("w5", "Upper body", 10, "Push-ups, band or dumbbell rows, shoulder press: 3 × 10 each"),
-      S("w6", "Calves and ankles", 4, "Calf raises 3 × 15, single-leg balance 30 s each side"),
-      S("w7", "Cool-down stretch", 4, "Hip flexors, quads, hamstrings, calves"),
-    ] },
-  { id: "niyara", title: "Niyara work", start: "19:00", dur: 75, kind: "main", cat: "niyara",
-    note: "Your own work gets your best evening energy. One needle-moving task beats ten small ones.",
-    subs: [
-      S("n1", "Review the Niyara board and yesterday's notes", 5),
-      S("n2", "Pick one task that moves Niyara forward", 5),
-      S("n3", "Focused sprint", 45, "Phone face down, one task only"),
-      S("n4", "Messages, follow-ups and small fixes", 10),
-      S("n5", "Log progress and write the next step", 10, "So tomorrow starts in seconds, not minutes"),
+      S("w2", "Warm-up", 8, "Light jog or jumping jacks, arm circles, leg swings, hip circles"),
+      S("w3", "Lower body", 18, "Squats, reverse lunges, glute bridges, wall sit: 4 × 12 (wall sit 4 × 40 s)"),
+      S("w4", "Core", 10, "Plank 3 × 45 s, dead bugs 3 × 10, side plank 30 s each side, bird dogs 3 × 10"),
+      S("w5", "Upper body", 12, "Push-ups, band or dumbbell rows, shoulder press: 3 × 10 each"),
+      S("w6", "Calves and ankles", 5, "Calf raises 3 × 15, single-leg balance 30 s each side"),
+      S("w8", "Stamina finisher", 10, "Skipping or fast stair climbs: 30 s on, 30 s off"),
+      S("w7", "Cool-down and mobility", 10, "Hip flexors, quads, hamstrings, calves, hip openers for araimandi"),
     ] },
   { id: "family", title: "Time with family", start: "20:15", dur: 60, kind: "main", cat: "home",
     note: "Fully present. This is the quest that matters most.",
@@ -658,7 +662,7 @@ const DEFAULT_TEMPLATE = [
     ] },
 ];
 
-const CAT_LABEL = { dance: "Dance", fit: "Workout", work: "Office", niyara: "Niyara", home: "Family & home", self: "Self-care" };
+const CAT_LABEL = { dance: "Dance", fit: "Workout", work: "Work", niyara: "Niyara", home: "Family & home", self: "Self-care" };
 const XP = { sub: 4, main: 25, side: 10, onTime: 10, water: 2, waterBonus: 10, focus: 5, perfect: 50 };
 const LEVELS = [
   ["Shishya", "student"], ["Abhyasi", "practitioner"], ["Sadhaki", "dedicated seeker"],
@@ -724,7 +728,7 @@ function lsSave() {
 function getDay(k) {
   if (!state.days[k]) state.days[k] = { date: k, subs: {}, doneAt: {}, water: 0, focus: 0, xp: 0, pct: 0, mainPct: 0, quests: [], onTime: [], perfect: false };
   const d = state.days[k];
-  d.subs = d.subs || {}; d.doneAt = d.doneAt || {}; d.water = d.water || 0; d.focus = d.focus || 0;
+  d.subs = d.subs || {}; d.doneAt = d.doneAt || {}; d.water = d.water || 0; d.focus = d.focus || 0; d.split = d.split || {};
   return d;
 }
 function checkedOf(day, q) { const ids = day.subs[q.id] || []; return q.subs.filter((s) => ids.includes(s.id)).length; }
@@ -748,6 +752,16 @@ function summarize(day) {
   const perfect = T.length > 0 && done === T.length;
   if (perfect) xp += XP.perfect;
   return { xp, pct: T.length ? done / T.length : 0, mainPct: mainTotal ? mainDone / mainTotal : 0, quests, onTime, perfect, done, total: T.length };
+}
+/* Work blocks (cat "work") are flexible: each day you mark them Niyara or office. */
+function catOf(q, day) {
+  if (q.cat !== "work") return q.cat;
+  return (day.split || {})[q.id] === "niyara" ? "niyara" : "work";
+}
+function catLabel(q, day) {
+  if (q.cat !== "work") return CAT_LABEL[q.cat] || "Quest";
+  const v = (day.split || {})[q.id];
+  return v === "niyara" ? "Work · Niyara" : v === "office" ? "Work · Office" : "Work · Niyara or office";
 }
 function questXp(q) { return q.subs.length * XP.sub + (q.kind === "main" ? XP.main : XP.side) + XP.onTime; }
 
@@ -786,10 +800,10 @@ const BADGES = [
   { id: "first", g: "1", name: "First Step", desc: "Finish any quest", goal: 1, val: () => daysArr().some((d) => (d.quests || []).length) ? 1 : 0 },
   { id: "araimandi", g: "7", name: "Araimandi Strong", desc: "7 Bharatanatyam practices", goal: 7, val: () => countQuest("bharatanatyam") },
   { id: "sadhana", g: "21", name: "21-Day Sadhana", desc: "21 Bharatanatyam practices", goal: 21, val: () => countQuest("bharatanatyam") },
-  { id: "deep", g: "D", name: "Deep Worker", desc: "Both office blocks on time, same day", goal: 1, val: () => daysArr().some((d) => (d.onTime || []).includes("office-am") && (d.onTime || []).includes("office-pm")) ? 1 : 0 },
+  { id: "deep", g: "D", name: "Deep Worker", desc: "Both work blocks on time, same day", goal: 1, val: () => daysArr().some((d) => (d.onTime || []).includes("work-am") && (d.onTime || []).includes("work-pm")) ? 1 : 0 },
   { id: "strong", g: "S", name: "Strong Body", desc: "10 workouts", goal: 10, val: () => countQuest("workout") },
   { id: "double", g: "2×", name: "Dance & Strength", desc: "Dance and workout on the same day, 5 times", goal: 5, val: () => daysArr().filter((d) => (d.quests || []).includes("bharatanatyam") && (d.quests || []).includes("workout")).length },
-  { id: "niyara", g: "10", name: "Niyara Builder", desc: "10 Niyara sessions", goal: 10, val: () => countQuest("niyara") },
+  { id: "niyara", g: "10", name: "Niyara Builder", desc: "10 work blocks spent on Niyara", goal: 10, val: () => daysArr().reduce((n, d) => n + (d.quests || []).filter((id) => (d.split || {})[id] === "niyara" || id === "niyara").length, 0) },
   { id: "family", g: "F", name: "Family First", desc: "7 evenings with family", goal: 7, val: () => countQuest("family") },
   { id: "hydra", g: "8", name: "Hydration Hero", desc: "8 glasses in one day", goal: 8, val: () => Math.max(0, ...daysArr().map((d) => d.water || 0)) },
   { id: "early", g: "6", name: "Early Riser", desc: "Rise on time 5 mornings", goal: 5, val: () => countOnTime("rise") },
@@ -1067,18 +1081,19 @@ function renderTimeline() {
             : '<button class="btn primary" data-act="all" data-q="' + esc(q.id) + '">' + (total ? "Check all steps" : "Mark done") + "</button>") +
       '<button class="btn edit-btn" data-act="edit" data-q="' + esc(q.id) + '">Edit</button>';
     parts.push(
-      '<article class="quest cat-' + esc(q.cat) + (st === "now" ? " is-now" : "") + (done ? " is-done" : "") + (open ? " open" : "") + '" data-q="' + esc(q.id) + '">' +
+      '<article class="quest cat-' + esc(catOf(q, day)) + (st === "now" ? " is-now" : "") + (done ? " is-done" : "") + (open ? " open" : "") + '" data-q="' + esc(q.id) + '">' +
         '<div class="q-time"><b>' + fmt12(s).replace(" ", "&nbsp;") + "</b><span>" + fmtDur(q.dur) + "</span></div>" +
         '<div class="q-body">' +
           '<div class="q-head">' +
             '<button class="q-toggle" data-act="toggle" data-q="' + esc(q.id) + '" aria-expanded="' + open + '">' +
-              '<span class="q-cat">' + esc(CAT_LABEL[q.cat] || "Quest") + "</span>" +
+              '<span class="q-cat">' + esc(catLabel(q, day)) + "</span>" +
               '<span class="q-title">' + esc(q.title) + (q.kind === "side" ? '<span class="side-tag">Side</span>' : "") + "</span>" +
               '<span class="q-meta">' + (total ? n + "/" + total + " steps · " : "") + fmt12(s) + "–" + fmt12(e) + ' · <span class="xp">' + questXp(q) + " XP</span></span>" +
             "</button>" + pill + CHEV +
           "</div>" +
           '<div class="q-progress"><i style="width:' + pct + '%"></i></div>' +
           '<div class="q-detail">' + (q.note ? '<p class="q-note">' + esc(q.note) + "</p>" : "") +
+            (q.cat === "work" ? splitHtml(q, day) : "") +
             (total ? '<ul class="subs">' + subs + "</ul>" : "") +
             '<div class="q-actions">' + actions + "</div>" +
           "</div>" +
@@ -1092,6 +1107,12 @@ function renderTimeline() {
   document.getElementById("addBtn").hidden = !state.editing;
   document.getElementById("expandBtn").textContent = state.open.size >= T.length ? "Collapse all" : "Expand all";
   renderFoot();
+}
+
+function splitHtml(q, day) {
+  const v = (day.split || {})[q.id] || "";
+  const b = (val, label) => '<button type="button" data-act="split" data-q="' + esc(q.id) + '" data-v="' + val + '" aria-pressed="' + (v === val) + '">' + label + "</button>";
+  return '<div class="split" role="group" aria-label="What this block is for"><span>This block is for</span>' + b("niyara", "Niyara") + b("office", "Office") + "</div>";
 }
 
 let confirmMode = "";
@@ -1116,9 +1137,9 @@ function renderNow() {
     const s = toMin(cur.start), e = s + cur.dur, n = nowMin();
     const left = Math.max(1, Math.ceil(e - n));
     const nextStep = cur.subs.find((sb) => !(day.subs[cur.id] || []).includes(sb.id));
-    card.style.setProperty("--qc", "var(--c-" + cur.cat + ")");
+    card.style.setProperty("--qc", "var(--c-" + catOf(cur, day) + ")");
     top =
-      '<span class="eyebrow">Now · ' + esc(CAT_LABEL[cur.cat] || "") + "</span>" +
+      '<span class="eyebrow">Now · ' + esc(catLabel(cur, day)) + "</span>" +
       '<h2 class="now-title">' + esc(cur.title) + "</h2>" +
       '<div class="now-left"><span>' + fmt12(s) + " – " + fmt12(e) + "</span><span><b>" + fmtDur(left) + "</b> left</span></div>" +
       '<div class="bar"><i style="width:' + Math.min(100, ((n - s) / cur.dur) * 100) + '%"></i></div>' +
@@ -1131,7 +1152,7 @@ function renderNow() {
       (nxt ? '<div class="up-next">Up next at ' + fmt12(toMin(nxt.start)) + ": <b>" + esc(nxt.title) + "</b></div>" : "");
   } else if (nxt) {
     const mins = Math.ceil(toMin(nxt.start) - nowMin());
-    card.style.setProperty("--qc", "var(--c-" + nxt.cat + ")");
+    card.style.setProperty("--qc", "var(--c-" + catOf(nxt, day) + ")");
     top = '<span class="eyebrow">Free time</span><h2 class="now-title">Next: ' + esc(nxt.title) + "</h2>" +
       '<div class="now-left"><span>Starts at ' + fmt12(toMin(nxt.start)) + "</span><span>in <b>" + fmtDur(mins) + "</b></span></div>" +
       '<p class="up-next" style="margin:4px 0 0">' + (nowMin() < toMin(sorted()[0].start) ? "Rest well. Your day starts soon." : "A short breather between quests. Stretch, sip water.") + "</p>";
@@ -1298,6 +1319,11 @@ document.addEventListener("click", (e) => {
   else if (act === "all") completeAll(qid, el);
   else if (act === "reset") clearQuest(qid);
   else if (act === "edit") openEdit(qid);
+  else if (act === "split") {
+    const day = getDay(currentDate), v = el.dataset.v;
+    if (day.split[qid] === v) delete day.split[qid]; else day.split[qid] = v;
+    persistDay(currentDate); renderAll();
+  }
   else if (act === "now-check") toggleSub(qid, el.dataset.s, true, el);
   else if (act === "water") { const i = Number(el.dataset.i), w = getDay(currentDate).water; setWater(i + 1 === w ? i : i + 1, el); }
   else if (act === "preset") { if (state.timer.running) return; state.timer.preset = Number(el.dataset.i); resetTimer(); }
