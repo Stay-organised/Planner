@@ -305,6 +305,9 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
   padding: 4px 12px; font-size: 13px; font-weight: 600;
 }
 .split button:hover { border-color: var(--muted); }
+.split button[aria-pressed="true"] { background: var(--qc); border-color: var(--qc); color: var(--surface); }
+.split .yt { flex-basis: 100%; font-weight: 600; color: var(--qc); margin-top: 4px; }
+.split .yt-hint { flex-basis: 100%; margin-top: 2px; }
 .split button[data-v="niyara"][aria-pressed="true"] { background: var(--c-niyara); border-color: var(--c-niyara); color: var(--surface); }
 .split button[data-v="office"][aria-pressed="true"] { background: var(--c-work); border-color: var(--c-work); color: var(--surface); }
 .gap-row {
@@ -366,6 +369,8 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .wbar { width: 100%; max-width: 30px; height: 72px; background: var(--surface-2); border-radius: 7px; position: relative; overflow: hidden; }
 .wbar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--peacock); border-radius: 7px 7px 0 0; }
 .wbar.perfect i { background: var(--gold-fill); }
+.wbar.rest { background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, var(--line) 5px 7px); }
+.wbar.rest i { background: var(--c-home); opacity: .7; }
 .wday span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
 .wday.today span { color: var(--accent); }
 .wday.today .wbar { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -446,7 +451,7 @@ dialog::backdrop { background: rgba(15, 8, 25, .55); }
         <div class="bar"><i id="lvBar"></i></div>
       </div>
     </div>
-    <div class="streak" title="Days in a row with at least 80% of your main quests done">
+    <div class="streak" title="Days in a row with at least 80% of your main quests done. Sundays are break days and never break it.">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3c1.8 2.4 3 4.1 3 5.8A3 3 0 0 1 12 12a3 3 0 0 1-3-3.2C9 7.1 10.2 5.4 12 3z" fill="var(--accent)"/>
         <path d="M3 13h18c-.6 3.6-4.3 6-9 6s-8.4-2.4-9-6z" fill="var(--gold-fill)"/>
@@ -502,7 +507,7 @@ dialog::backdrop { background: rgba(15, 8, 25, .55); }
       <section class="panel" aria-label="This week">
         <div class="panel-head"><h2>This week</h2><span class="mono" style="font-size:12.5px;color:var(--muted)" id="weekXp"></span></div>
         <div class="week" id="week"></div>
-        <div class="week-legend"><span><i style="background:var(--peacock)"></i>Share of quests done</span><span><i style="background:var(--gold-fill)"></i>Perfect day</span></div>
+        <div class="week-legend"><span><i style="background:var(--peacock)"></i>Share of quests done</span><span><i style="background:var(--gold-fill)"></i>Perfect day</span><span><i style="background:repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--line) 3px 5px)"></i>Sunday break</span></div>
       </section>
 
       <section class="panel" aria-label="Badges">
@@ -590,15 +595,11 @@ const DEFAULT_TEMPLATE = [
       S("x6", "Freshen up and get ready for work", 15),
     ] },
   { id: "work-am", title: "Work · morning", start: "10:00", dur: 180, kind: "main", cat: "work",
-    note: "Freelance block. Mark it Niyara or office below, depending on what's due today.",
+    note: "Niyara or office, whatever needs you today.",
     subs: [
-      S("wa1", "Triage messages and email", 15, "Reply, schedule or archive. No rabbit holes"),
-      S("wa2", "Write today's top 3 outcomes", 5, "Check deadlines and what clients are waiting on"),
-      S("wa3", "Deep work block 1", 90, "Notifications off, one task. Use the 90:00 timer"),
-      S("wa4", "Stretch and refill water", 5, "Once an hour, stand up and walk"),
-      S("wa5", "Calls and replies in one batch", 30),
-      S("wa6", "Log time and progress", 5, "Hours for clients, progress notes for Niyara"),
-      S("wa7", "20-20-20 eye breaks", 0, "Every 20 min, look 20 ft away for 20 seconds"),
+      S("wa2", "Pick today's top 3", 5),
+      S("wa3", "Focused work", 170, "Stand up, stretch and sip water once an hour"),
+      S("wa6", "Note what got done", 5),
     ] },
   { id: "lunch", title: "Lunch break", start: "13:00", dur: 45, kind: "side", cat: "self",
     subs: [
@@ -607,26 +608,17 @@ const DEFAULT_TEMPLATE = [
       S("l3", "10-minute walk or some sunlight", 10),
     ] },
   { id: "work-pm", title: "Work · afternoon", start: "13:45", dur: 195, kind: "main", cat: "work",
-    note: "Mark it Niyara or office below. Finish by 5:00 so the workout starts on time.",
+    note: "Niyara or office. Wrap up by 5:00 for your workout.",
     subs: [
-      S("wp1", "Deep work block 2", 75, "Pick up where the morning ended"),
-      S("wp2", "Meetings, client calls or collaboration", 40),
-      S("wp3", "Afternoon reset", 10, "Water, snack, stretch hips and shoulders"),
-      S("wp4", "Admin: invoices, follow-ups, small fixes", 30),
-      S("wp5", "Log hours and write the next step", 10, "So tomorrow starts in seconds, not minutes"),
-      S("wp6", "Plan tomorrow's top 3 and shut down", 10, "Close tabs, clear desk, log off by 5:00"),
+      S("wp1", "Focused work", 180, "Stand up, stretch and sip water once an hour"),
+      S("wp6", "Wrap up and plan tomorrow", 15, "Log hours, jot tomorrow's top 3, log off"),
     ] },
   { id: "workout", title: "Workout", start: "17:00", dur: 75, kind: "main", cat: "fit",
-    note: "Strength and stamina that support your dance: steady knees in araimandi, strong ankles for jumps, a solid core for balance. Run late? Stretch it to 6:30. Heavy dance day? Swap in a 45-minute brisk walk and mobility.",
+    note: "Pick a YouTube workout that matches your mood. Any movement counts.",
     subs: [
-      S("w1", "Change, fill your water bottle", 2),
-      S("w2", "Warm-up", 8, "Light jog or jumping jacks, arm circles, leg swings, hip circles"),
-      S("w3", "Lower body", 18, "Squats, reverse lunges, glute bridges, wall sit: 4 × 12 (wall sit 4 × 40 s)"),
-      S("w4", "Core", 10, "Plank 3 × 45 s, dead bugs 3 × 10, side plank 30 s each side, bird dogs 3 × 10"),
-      S("w5", "Upper body", 12, "Push-ups, band or dumbbell rows, shoulder press: 3 × 10 each"),
-      S("w6", "Calves and ankles", 5, "Calf raises 3 × 15, single-leg balance 30 s each side"),
-      S("w8", "Stamina finisher", 10, "Skipping or fast stair climbs: 30 s on, 30 s off"),
-      S("w7", "Cool-down and mobility", 10, "Hip flexors, quads, hamstrings, calves, hip openers for araimandi"),
+      S("w2", "Pick a video for your mood", 3),
+      S("w3", "Do the workout", 60),
+      S("w7", "Stretch and cool down", 10),
     ] },
   { id: "family", title: "Time with family", start: "18:30", dur: 60, kind: "main", cat: "home",
     note: "Fully present. This is the quest that matters most.",
@@ -662,6 +654,47 @@ const DEFAULT_TEMPLATE = [
     ] },
 ];
 
+/* Sunday is a break day: no practice, no work, no workout. Everything is optional. */
+const SUNDAY_TEMPLATE = [
+  { id: "sun-morning", title: "Lazy morning", start: "08:30", dur: 120, kind: "side", cat: "self",
+    note: "No alarm, no plan. Rest is part of the practice.",
+    subs: [
+      S("sm1", "Sleep in, no alarm", 0),
+      S("sm2", "Slow breakfast with the family", 45),
+      S("sm3", "Something you enjoy", 60, "Music, a book, a show, a long bath"),
+    ] },
+  { id: "family", title: "Time with family", start: "16:30", dur: 180, kind: "side", cat: "home",
+    note: "A longer stretch together today.",
+    subs: [
+      S("f1", "Phone on silent, in another room", 1),
+      S("f3", "Do something together", 150, "An outing, a movie, cooking, games or a long walk"),
+      S("f4", "Call someone you haven't spoken to this week", 15, "Grandparents, cousins, an old friend"),
+    ] },
+  { id: "dinner", title: "Dinner", start: "19:30", dur: 45, kind: "side", cat: "home",
+    subs: [
+      S("d2", "Eat together, no screens", 30),
+      S("d3", "Clean up the kitchen together", 15),
+    ] },
+  { id: "sun-week", title: "Glance at the week", start: "21:00", dur: 15, kind: "side", cat: "self",
+    note: "Ten calm minutes so Monday starts easy.",
+    subs: [
+      S("sw1", "Check deadlines for Niyara and office", 10),
+      S("sw2", "Lay out Monday's practice wear", 5),
+    ] },
+  { id: "shower", title: "Shower", start: "22:00", dur: 30, kind: "side", cat: "self",
+    subs: [
+      S("s1", "Warm shower", 12),
+      S("s2", "Skincare: cleanse, moisturise", 6),
+      S("s3", "Hair care or oiling, as needed", 12),
+    ] },
+  { id: "sleep", title: "Wind down & lights out", start: "22:30", dur: 30, kind: "side", cat: "self",
+    subs: [
+      S("z1", "Screens off at 10:30", 1),
+      S("z2", "Alarm set for 7:00 Monday", 2),
+      S("z4", "Lights out by 11:00", 1),
+    ] },
+];
+
 const CAT_LABEL = { dance: "Dance", fit: "Workout", work: "Work", niyara: "Niyara", home: "Family & home", self: "Self-care" };
 const XP = { sub: 4, main: 25, side: 10, onTime: 10, water: 2, waterBonus: 10, focus: 5, perfect: 50 };
 const LEVELS = [
@@ -680,8 +713,8 @@ const PRESETS = [
 const LS_KEY = "salangai.v1";
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const state = {
-  template: clone(DEFAULT_TEMPLATE),
-  custom: false,
+  plans: { week: clone(DEFAULT_TEMPLATE), sunday: clone(SUNDAY_TEMPLATE) },
+  customs: { week: false, sunday: false },
   days: {},
   sound: true,
   editing: false,
@@ -708,21 +741,31 @@ function fmtDur(min) { if (min < 60) return min + " min"; const h = Math.floor(m
 function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
 function endTs(dateK, q) { const d = parseKey(dateK); d.setMinutes(toMin(q.start) + q.dur); return d.getTime(); }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const sorted = () => state.template.slice().sort((a, b) => toMin(a.start) - toMin(b.start));
+const DEFAULTS = { week: DEFAULT_TEMPLATE, sunday: SUNDAY_TEMPLATE };
+const isSunday = (k) => parseKey(k).getDay() === 0;
+const planKey = (k) => (isSunday(k) ? "sunday" : "week");
+const planFor = (k) => state.plans[planKey(k)];
+const plan = () => planFor(currentDate);
+const sorted = () => plan().slice().sort((a, b) => toMin(a.start) - toMin(b.start));
 
 function lsLoad() {
   try {
     const raw = JSON.parse(localStorage.getItem(LS_KEY) || "null");
     if (raw && typeof raw === "object") {
       // Only a schedule the person edited themselves overrides the built-in day plan.
-      if (raw.custom === true && Array.isArray(raw.template) && raw.template.length) { state.template = raw.template; state.custom = true; }
+      if (raw.custom === true && Array.isArray(raw.template) && raw.template.length) { state.plans.week = raw.template; state.customs.week = true; }
+      if (raw.customs && raw.plans) {
+        for (const k of ["week", "sunday"]) {
+          if (raw.customs[k] === true && Array.isArray(raw.plans[k]) && raw.plans[k].length) { state.plans[k] = raw.plans[k]; state.customs[k] = true; }
+        }
+      }
       if (raw.days && typeof raw.days === "object") state.days = raw.days;
       if (typeof raw.sound === "boolean") state.sound = raw.sound;
     }
   } catch (e) { /* storage unavailable: run with defaults */ }
 }
 function lsSave() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ template: state.template, custom: state.custom, days: state.days, sound: state.sound })); } catch (e) {}
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ plans: state.plans, customs: state.customs, days: state.days, sound: state.sound })); } catch (e) {}
 }
 
 function getDay(k) {
@@ -735,7 +778,7 @@ function checkedOf(day, q) { const ids = day.subs[q.id] || []; return q.subs.fil
 function isDone(day, q) { return q.subs.length ? checkedOf(day, q) === q.subs.length : !!day.doneAt[q.id]; }
 
 function summarize(day) {
-  const T = state.template;
+  const T = planFor(day.date);
   let xp = 0, done = 0, mainDone = 0, mainTotal = 0; const quests = [], onTime = [];
   for (const q of T) {
     xp += checkedOf(day, q) * XP.sub;
@@ -758,10 +801,23 @@ function catOf(q, day) {
   if (q.cat !== "work") return q.cat;
   return (day.split || {})[q.id] === "niyara" ? "niyara" : "work";
 }
+/* One-tap choices shown inside a quest: what a work block is for, or today's workout mood. */
+const CHOICES = {
+  work: { label: "This block is for", opts: [["niyara", "Niyara"], ["office", "Office"]] },
+  fit: { label: "Today's mood", opts: [["energetic", "Energetic"], ["strong", "Strong"], ["calm", "Calm"], ["tired", "Tired"]] },
+};
+const MOOD_SEARCH = {
+  energetic: { what: "HIIT or dance cardio", q: "45 minute HIIT dance cardio workout" },
+  strong: { what: "strength", q: "45 minute full body strength workout" },
+  calm: { what: "yoga or pilates", q: "45 minute yoga flow" },
+  tired: { what: "walk or gentle stretch", q: "30 minute walking workout gentle stretch" },
+};
 function catLabel(q, day) {
-  if (q.cat !== "work") return CAT_LABEL[q.cat] || "Quest";
-  const v = (day.split || {})[q.id];
-  return v === "niyara" ? "Work · Niyara" : v === "office" ? "Work · Office" : "Work · Niyara or office";
+  const base = CAT_LABEL[q.cat] || "Quest", c = CHOICES[q.cat];
+  if (!c) return base;
+  const v = (day.split || {})[q.id], opt = c.opts.find((o) => o[0] === v);
+  if (opt) return base + " · " + opt[1];
+  return q.cat === "work" ? "Work · Niyara or office" : base;
 }
 function questXp(q) { return q.subs.length * XP.sub + (q.kind === "main" ? XP.main : XP.side) + XP.onTime; }
 
@@ -773,21 +829,32 @@ function levelFor(xp) {
 function xpAt(L) { return 200 * (L - 1) * L; }
 function levelName(L) { const e = LEVELS[Math.min(L, LEVELS.length) - 1]; return L > LEVELS.length ? [e[0] + " " + (L - LEVELS.length + 1), e[1]] : e; }
 
+/* Sundays are break days: they never count towards a streak and never break one. */
 function qualifies(d) { return d && (d.mainPct || 0) >= 0.8; }
 function currentStreak() {
   let n = 0; const d = parseKey(currentDate);
-  if (qualifies(state.days[currentDate])) n++;
+  if (!isSunday(currentDate) && qualifies(state.days[currentDate])) n++;
   d.setDate(d.getDate() - 1);
-  while (qualifies(state.days[dateKey(d)])) { n++; d.setDate(d.getDate() - 1); }
+  for (;;) {
+    const k = dateKey(d);
+    if (isSunday(k)) { d.setDate(d.getDate() - 1); continue; }
+    if (!qualifies(state.days[k])) break;
+    n++; d.setDate(d.getDate() - 1);
+  }
   return n;
 }
 function bestStreak() {
-  const keys = Object.keys(state.days).filter((k) => qualifies(state.days[k])).sort();
+  const keys = Object.keys(state.days).filter((k) => !isSunday(k) && qualifies(state.days[k])).sort();
   let best = 0, run = 0, prev = null;
   for (const k of keys) {
-    const t = parseKey(k).getTime();
-    run = prev !== null && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1;
-    best = Math.max(best, run); prev = t;
+    let linked = false;
+    if (prev) {
+      const d = parseKey(prev); d.setDate(d.getDate() + 1);
+      if (isSunday(dateKey(d))) d.setDate(d.getDate() + 1);
+      linked = dateKey(d) === k;
+    }
+    run = linked ? run + 1 : 1;
+    best = Math.max(best, run); prev = k;
   }
   return best;
 }
@@ -914,8 +981,14 @@ async function connect() {
     const localOnly = Object.keys(state.days).filter((k) => !remoteDays[k] && (state.days[k].quests || []).length + (state.days[k].water || 0) + Object.keys(state.days[k].subs || {}).length > 0);
     state.days = Object.assign({}, state.days, remoteDays);
     const tpl = tplSnap.exists ? tplSnap.data() : null;
-    if (tpl && tpl.custom === true && Array.isArray(tpl.quests) && tpl.quests.length) { state.template = clone(tpl.quests); state.custom = true; }
-    else if (state.custom) queueWrite("meta/template", () => ({ quests: state.template, custom: state.custom }));
+    let pushPlans = false;
+    for (const k of ["week", "sunday"]) {
+      const rq = tpl && tpl.customs && tpl.plans ? tpl.plans[k] : k === "week" && tpl && tpl.custom === true ? tpl.quests : null;
+      const rc = tpl && tpl.customs ? tpl.customs[k] === true : k === "week" && tpl && tpl.custom === true;
+      if (rc && Array.isArray(rq) && rq.length) { state.plans[k] = clone(rq); state.customs[k] = true; }
+      else if (state.customs[k]) pushPlans = true;
+    }
+    if (pushPlans) queueWrite("meta/template", () => ({ plans: state.plans, customs: state.customs }));
     localOnly.forEach((k) => queueWrite("days/" + k, () => state.days[k]));
     lsSave();
     setSync("Synced to your account");
@@ -932,9 +1005,9 @@ function persistDay(k) {
   queueWrite("days/" + k, () => state.days[k]);
 }
 function persistTemplate(custom) {
-  state.custom = custom !== false;
+  state.customs[planKey(currentDate)] = custom !== false;
   lsSave();
-  queueWrite("meta/template", () => ({ quests: state.template, custom: state.custom }));
+  queueWrite("meta/template", () => ({ plans: state.plans, customs: state.customs }));
 }
 
 /* ================= Actions with rewards ================= */
@@ -946,7 +1019,7 @@ function withRewards(fn, origin) {
   persistDay(currentDate);
   const afterXp = totalXp(), sum = summarize(day);
   const newly = sum.quests.filter((id) => !beforeDone.has(id));
-  const T = state.template;
+  const T = plan();
   newly.forEach((id) => {
     const q = T.find((x) => x.id === id);
     const bonus = (q.kind === "main" ? XP.main : XP.side) + (sum.onTime.includes(id) ? XP.onTime : 0);
@@ -967,7 +1040,7 @@ function withRewards(fn, origin) {
 }
 
 function toggleSub(qid, sid, checked, origin) {
-  const q = state.template.find((x) => x.id === qid); if (!q) return;
+  const q = plan().find((x) => x.id === qid); if (!q) return;
   withRewards((day) => {
     const ids = new Set(day.subs[qid] || []);
     if (checked) ids.add(sid); else ids.delete(sid);
@@ -978,7 +1051,7 @@ function toggleSub(qid, sid, checked, origin) {
   if (checked) tick();
 }
 function completeAll(qid, origin) {
-  const q = state.template.find((x) => x.id === qid); if (!q) return;
+  const q = plan().find((x) => x.id === qid); if (!q) return;
   withRewards((day) => {
     day.subs[qid] = q.subs.map((s) => s.id);
     if (!day.doneAt[qid]) day.doneAt[qid] = Date.now();
@@ -1040,11 +1113,14 @@ function renderAnklet() {
   document.getElementById("todayXp").textContent = sum.xp;
   document.getElementById("todayPct").textContent = Math.round(sum.pct * 100) + "%";
   const left = sum.total - sum.done;
+  const sun = isSunday(currentDate);
   document.getElementById("ankletTitle").textContent =
+    sun && sum.done === 0 ? "Sunday is your break day" :
     sum.perfect ? "Every bell is ringing. Perfect day." :
     sum.done === 0 ? "Every finished quest rings a bell" :
     sum.done + " of " + sum.total + " bells ringing";
   document.getElementById("ankletSub").textContent =
+    sun ? "No practice, no work, no workout. Everything here is optional, and your streak stays safe." :
     sum.perfect ? "You earned the +" + XP.perfect + " XP perfect-day bonus." :
     left + (left === 1 ? " quest" : " quests") + " to go. Finish all " + sum.total + " for a +" + XP.perfect + " XP perfect-day bonus.";
 }
@@ -1093,7 +1169,7 @@ function renderTimeline() {
           "</div>" +
           '<div class="q-progress"><i style="width:' + pct + '%"></i></div>' +
           '<div class="q-detail">' + (q.note ? '<p class="q-note">' + esc(q.note) + "</p>" : "") +
-            (q.cat === "work" ? splitHtml(q, day) : "") +
+            splitHtml(q, day) +
             (total ? '<ul class="subs">' + subs + "</ul>" : "") +
             '<div class="q-actions">' + actions + "</div>" +
           "</div>" +
@@ -1105,14 +1181,24 @@ function renderTimeline() {
   tl.innerHTML = parts.join("") || '<p class="hint">No quests yet. Choose Add quest to plan your day.</p>';
   document.getElementById("timelineCol").classList.toggle("editing", state.editing);
   document.getElementById("addBtn").hidden = !state.editing;
+  if (!state.editing) document.getElementById("editBtn").textContent = isSunday(currentDate) ? "Edit Sunday plan" : "Edit schedule";
+  document.querySelector(".tl-head h2").textContent = isSunday(currentDate) ? "Sunday · break day" : "Today's quests";
   document.getElementById("expandBtn").textContent = state.open.size >= T.length ? "Collapse all" : "Expand all";
   renderFoot();
 }
 
 function splitHtml(q, day) {
+  const c = CHOICES[q.cat]; if (!c) return "";
   const v = (day.split || {})[q.id] || "";
   const b = (val, label) => '<button type="button" data-act="split" data-q="' + esc(q.id) + '" data-v="' + val + '" aria-pressed="' + (v === val) + '">' + label + "</button>";
-  return '<div class="split" role="group" aria-label="What this block is for"><span>This block is for</span>' + b("niyara", "Niyara") + b("office", "Office") + "</div>";
+  let extra = "";
+  if (q.cat === "fit") {
+    const m = MOOD_SEARCH[v];
+    extra = m
+      ? '<a class="yt" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(m.q) + '" target="_blank" rel="noopener">Find a ' + esc(m.what) + " video on YouTube ↗</a>"
+      : '<span class="yt-hint">Pick a mood for a YouTube suggestion</span>';
+  }
+  return '<div class="split" role="group" aria-label="' + esc(c.label) + '"><span>' + esc(c.label) + "</span>" + c.opts.map((o) => b(o[0], o[1])).join("") + extra + "</div>";
 }
 
 let confirmMode = "";
@@ -1221,8 +1307,9 @@ function renderWeek() {
     const d = new Date(base); d.setDate(base.getDate() - i);
     const k = dateKey(d), day = state.days[k]; wxp += day ? day.xp || 0 : 0;
     const pct = day ? Math.round((day.pct || 0) * 100) : 0;
-    cells.push('<div class="wday' + (i === 0 ? " today" : "") + '" title="' + d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) + ": " + pct + '% done">' +
-      '<div class="wbar' + (day && day.perfect ? " perfect" : "") + '"><i style="height:' + pct + '%"></i></div>' +
+    const rest = isSunday(k);
+    cells.push('<div class="wday' + (i === 0 ? " today" : "") + '" title="' + d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) + (rest ? ": break day" : ": " + pct + "% done") + '">' +
+      '<div class="wbar' + (rest ? " rest" : "") + (day && day.perfect ? " perfect" : "") + '"><i style="height:' + pct + '%"></i></div>' +
       "<span>" + d.toLocaleDateString("en-IN", { weekday: "short" }).slice(0, 2) + "</span></div>");
   }
   document.getElementById("week").innerHTML = cells.join("");
@@ -1264,7 +1351,7 @@ function textToSubs(text, old) {
 }
 function openEdit(id) {
   editingId = id;
-  const q = id ? state.template.find((x) => x.id === id) : null;
+  const q = id ? plan().find((x) => x.id === id) : null;
   const last = sorted().slice(-1)[0];
   document.getElementById("dlgTitle").textContent = q ? "Edit quest" : "Add a quest";
   document.getElementById("fTitle").value = q ? q.title : "";
@@ -1282,7 +1369,7 @@ function closeEdit() { if (typeof dlg.close === "function") dlg.close(); else dl
 document.getElementById("editForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const title = document.getElementById("fTitle").value.trim(); if (!title) return;
-  const old = editingId ? state.template.find((x) => x.id === editingId) : null;
+  const old = editingId ? plan().find((x) => x.id === editingId) : null;
   const q = {
     id: old ? old.id : "q" + Date.now().toString(36),
     title: title.slice(0, 60),
@@ -1293,7 +1380,8 @@ document.getElementById("editForm").addEventListener("submit", (e) => {
     note: document.getElementById("fNote").value.trim().slice(0, 140),
     subs: textToSubs(document.getElementById("fSubs").value, old ? old.subs : []),
   };
-  if (old) state.template[state.template.indexOf(old)] = q; else state.template.push(q);
+  const P = plan();
+  if (old) P[P.indexOf(old)] = q; else P.push(q);
   persistTemplate(); persistDay(currentDate); closeEdit(); renderAll();
   toast(old ? "Saved " + esc(q.title) : "Added " + esc(q.title));
 });
@@ -1301,8 +1389,8 @@ document.getElementById("dlgCancel").addEventListener("click", closeEdit);
 document.getElementById("dlgDelete").addEventListener("click", (e) => {
   const btn = e.currentTarget;
   if (btn.textContent !== "Tap again to delete") { btn.textContent = "Tap again to delete"; return; }
-  const q = state.template.find((x) => x.id === editingId); if (!q) return;
-  state.template = state.template.filter((x) => x.id !== editingId);
+  const q = plan().find((x) => x.id === editingId); if (!q) return;
+  state.plans[planKey(currentDate)] = plan().filter((x) => x.id !== editingId);
   persistTemplate(); persistDay(currentDate); closeEdit(); renderAll();
   toast("Deleted " + esc(q.title));
 });
@@ -1337,7 +1425,7 @@ document.addEventListener("click", (e) => {
     const day = getDay(currentDate); day.subs = {}; day.doneAt = {}; day.water = 0; day.focus = 0;
     persistDay(currentDate); renderAll(); toast("Today is reset");
   } else if (act === "default-yes") {
-    confirmMode = ""; state.template = clone(DEFAULT_TEMPLATE);
+    confirmMode = ""; state.plans[planKey(currentDate)] = clone(DEFAULTS[planKey(currentDate)]);
     persistTemplate(false); persistDay(currentDate); renderAll(); toast("Original schedule restored");
   }
 });
@@ -1349,7 +1437,7 @@ document.getElementById("expandBtn").addEventListener("click", () => {
 document.getElementById("editBtn").addEventListener("click", (e) => {
   state.editing = !state.editing; confirmMode = "";
   e.currentTarget.setAttribute("aria-pressed", String(state.editing));
-  e.currentTarget.textContent = state.editing ? "Done editing" : "Edit schedule";
+  e.currentTarget.textContent = state.editing ? "Done editing" : isSunday(currentDate) ? "Edit Sunday plan" : "Edit schedule";
   if (state.editing) sorted().forEach((q) => state.open.add(q.id));
   renderTimeline();
 });
